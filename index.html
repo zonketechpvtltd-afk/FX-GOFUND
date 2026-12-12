@@ -1,0 +1,3082 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>FX-GOFUND — Copy Trading &amp; Daily Yield</title>
+  <link rel="preconnect" href="https://www.gstatic.com" crossorigin />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=Outfit:wght@600;700;800;900&display=swap" rel="stylesheet" />
+  <!-- TradingView Widget Script -->
+  <script src="https://s3.tradingview.com/tv.js"></script>
+  <style>
+    :root {
+      --bg-canvas: #f8fafc;
+      --bg-surface: #ffffff;
+      --bg-subtle: #f1f5f9;
+      --bull-green: #16a34a;
+      --bull-bright: #22c55e;
+      --bull-soft: rgba(22, 163, 74, 0.10);
+      --bear-red: #dc2626;
+      --bear-bright: #ef4444;
+      --bear-soft: rgba(220, 38, 38, 0.10);
+      --ink-primary: #0f172a;
+      --ink-secondary: #475569;
+      --border-light: #e2e8f0;
+      --border-green: rgba(22, 163, 74, 0.28);
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      margin: 0;
+      padding: 0;
+      min-height: 100dvh;
+      font-family: "Inter", -apple-system, BlinkMacSystemFont, sans-serif;
+      color: var(--ink-primary);
+      background-color: var(--bg-canvas);
+      background-image:
+        radial-gradient(circle at 8% 6%, rgba(34, 197, 94, 0.11), transparent 42%),
+        radial-gradient(circle at 92% 92%, rgba(239, 68, 68, 0.09), transparent 42%);
+      overflow-x: hidden;
+    }
+
+    body.app-active {
+      padding-bottom: 94px;
+    }
+
+    .app {
+      width: min(100%, 540px);
+      min-height: 100dvh;
+      margin: 0 auto;
+      background: #ffffff;
+      position: relative;
+      box-shadow: 0 0 48px rgba(15, 23, 42, 0.10);
+      border-left: 1px solid var(--border-light);
+      border-right: 1px solid var(--border-light);
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    .white-card {
+      background: #ffffff;
+      border: 1px solid var(--border-light);
+      border-radius: 20px;
+      box-shadow: 0 6px 20px rgba(15, 23, 42, 0.05);
+    }
+
+    .green-card {
+      background: linear-gradient(155deg, #ffffff 0%, #f0fdf4 100%);
+      border: 1px solid rgba(22, 163, 74, 0.25);
+      border-radius: 20px;
+      box-shadow: 0 8px 24px rgba(22, 163, 74, 0.08);
+    }
+
+    .green-btn {
+      background: linear-gradient(135deg, #22c55e, #16a34a);
+      color: #ffffff;
+      font-weight: 800;
+      border: 0;
+      cursor: pointer;
+      transition: transform 0.15s ease, filter 0.15s ease, box-shadow 0.15s ease;
+      box-shadow: 0 6px 16px rgba(22, 163, 74, 0.26);
+    }
+
+    .green-btn:hover:not(:disabled) {
+      filter: brightness(1.05);
+      transform: translateY(-1px);
+    }
+
+    .green-btn:disabled {
+      opacity: 0.48;
+      cursor: not-allowed;
+      transform: none;
+      box-shadow: none;
+    }
+
+    .red-btn {
+      background: linear-gradient(135deg, #ef4444, #dc2626);
+      color: #ffffff;
+      font-weight: 800;
+      border: 0;
+      cursor: pointer;
+      transition: transform 0.15s ease, filter 0.15s ease, box-shadow 0.15s ease;
+      box-shadow: 0 6px 16px rgba(220, 38, 38, 0.24);
+    }
+
+    .red-btn:hover:not(:disabled) {
+      filter: brightness(1.05);
+      transform: translateY(-1px);
+    }
+
+    .auth-wrap {
+      min-height: 100dvh;
+      width: min(100%, 540px);
+      margin: 0 auto;
+      padding: 28px 18px 40px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      background: #ffffff;
+    }
+
+    .form-input {
+      width: 100%;
+      padding: 12px 14px;
+      border-radius: 12px;
+      background: #f8fafc;
+      border: 1px solid #cbd5e1;
+      color: #0f172a;
+      font-size: 0.8rem;
+      font-weight: 500;
+      outline: none;
+      transition: border-color 0.2s ease, box-shadow 0.2s ease, background-color 0.2s ease;
+    }
+
+    .form-input:focus {
+      background: #ffffff;
+      border-color: #16a34a;
+      box-shadow: 0 0 0 3px rgba(34, 197, 94, 0.16);
+    }
+
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 300;
+      height: 62px;
+      padding: 0 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      background: rgba(255, 255, 255, 0.95);
+      backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--border-light);
+    }
+
+    .icon-btn {
+      width: 38px;
+      height: 38px;
+      border-radius: 12px;
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+      color: #16a34a;
+      display: grid;
+      place-items: center;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .icon-btn:hover {
+      background: #f0fdf4;
+      border-color: #22c55e;
+    }
+
+    .portal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.45);
+      backdrop-filter: blur(3px);
+      z-index: 48000;
+      display: none;
+    }
+
+    .portal-backdrop.open {
+      display: block;
+    }
+
+    .portal-drawer {
+      position: fixed;
+      top: 0;
+      left: -100%;
+      width: min(82%, 325px);
+      height: 100dvh;
+      background: #ffffff;
+      border-right: 1px solid var(--border-light);
+      z-index: 49000;
+      transition: left 0.26s cubic-bezier(0.22, 1, 0.36, 1);
+      display: flex;
+      flex-direction: column;
+      overflow-y: auto;
+      box-shadow: 16px 0 40px rgba(15, 23, 42, 0.16);
+    }
+
+    .portal-drawer.open {
+      left: 0;
+    }
+
+    .portal-user-box {
+      margin: 14px;
+      padding: 12px;
+      border-radius: 16px;
+      background: #f8fafc;
+      border: 1px solid rgba(22, 163, 74, 0.28);
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .portal-avatar {
+      width: 42px;
+      height: 42px;
+      border-radius: 12px;
+      background: linear-gradient(135deg, #16a34a, #ef4444);
+      color: #ffffff;
+      font-family: "Outfit", sans-serif;
+      font-weight: 900;
+      font-size: 1.1rem;
+      display: grid;
+      place-items: center;
+      flex-shrink: 0;
+    }
+
+    .portal-section-label {
+      padding: 10px 18px 5px;
+      font-size: 0.58rem;
+      font-weight: 800;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: #64748b;
+    }
+
+    .portal-link {
+      width: 100%;
+      padding: 11px 18px;
+      display: flex;
+      align-items: center;
+      gap: 13px;
+      background: transparent;
+      border: 0;
+      color: #334155;
+      font-size: 0.78rem;
+      font-weight: 700;
+      text-align: left;
+      cursor: pointer;
+      transition: 0.16s ease;
+    }
+
+    .portal-link i {
+      width: 18px;
+      text-align: center;
+      color: #16a34a;
+    }
+
+    .portal-link:hover {
+      background: #f8fafc;
+      color: #0f172a;
+    }
+
+    .portal-link.active {
+      margin: 2px 10px;
+      width: calc(100% - 20px);
+      border-radius: 12px;
+      background: #f0fdf4;
+      border: 1px solid rgba(22, 163, 74, 0.35);
+      color: #15803d;
+    }
+
+    .portal-link.active i {
+      color: #16a34a;
+    }
+
+    .portal-support-card {
+      margin: 10px 14px;
+      padding: 14px;
+      border-radius: 16px;
+      background: #fef2f2;
+      border: 1px solid rgba(220, 38, 38, 0.24);
+    }
+
+    .tab-content {
+      display: none;
+      padding: 14px;
+      animation: fadeTab 0.2s ease;
+    }
+
+    .tab-content.active {
+      display: block;
+    }
+
+    @keyframes fadeTab {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .signal-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+    }
+
+    .signal-card {
+      background: #ffffff;
+      border: 1px solid #e2e8f0;
+      border-radius: 16px;
+      overflow: hidden;
+      cursor: pointer;
+      transition: transform 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease;
+      position: relative;
+      box-shadow: 0 4px 12px rgba(15, 23, 42, 0.04);
+    }
+
+    .signal-card:hover {
+      transform: translateY(-2px);
+      border-color: #16a34a;
+      box-shadow: 0 8px 20px rgba(22, 163, 74, 0.12);
+    }
+
+    .chat-box {
+      height: 350px;
+      overflow-y: auto;
+      padding: 12px;
+      border-radius: 16px;
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .chat-msg {
+      padding: 8px 12px;
+      border-radius: 14px;
+      background: #ffffff;
+      border: 1px solid #e2e8f0;
+      color: #0f172a;
+      max-width: 88%;
+      font-size: 0.72rem;
+      line-height: 1.4;
+      align-self: flex-start;
+      word-break: break-word;
+      box-shadow: 0 2px 6px rgba(15, 23, 42, 0.04);
+    }
+
+    .chat-msg.mine {
+      align-self: flex-end;
+      background: #f0fdf4;
+      border-color: rgba(22, 163, 74, 0.45);
+      color: #0f172a;
+    }
+
+    .chat-msg img {
+      max-width: 100%;
+      border-radius: 8px;
+      margin-top: 4px;
+    }
+
+    .chat-msg a {
+      color: #16a34a;
+      text-decoration: underline;
+      font-weight: 700;
+      word-break: break-all;
+    }
+
+    .chat-msg.mine a {
+      color: #dc2626;
+    }
+
+    .chat-group-pill {
+      padding: 6px 12px;
+      border-radius: 10px;
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+      color: #475569;
+      font-size: 10px;
+      font-weight: 800;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: 0.15s ease;
+    }
+
+    .chat-group-pill.active {
+      background: #f0fdf4;
+      border-color: #16a34a;
+      color: #15803d;
+    }
+
+    .group-cover {
+      width: 18px;
+      height: 18px;
+      border-radius: 5px;
+      object-fit: cover;
+      display: inline-block;
+      vertical-align: middle;
+      margin-right: 4px;
+    }
+
+    .floating-chat-fab {
+      position: fixed;
+      right: 16px;
+      bottom: 84px;
+      z-index: 46000;
+      width: 52px;
+      height: 52px;
+      border-radius: 17px;
+      background: linear-gradient(135deg, #16a34a, #ef4444);
+      color: #ffffff;
+      border: 2px solid #ffffff;
+      box-shadow: 0 10px 24px rgba(15, 23, 42, 0.22);
+      display: grid;
+      place-items: center;
+      font-size: 1.2rem;
+      cursor: pointer;
+    }
+
+    .gb-dock {
+      position: fixed;
+      left: 50%;
+      bottom: 0;
+      transform: translateX(-50%);
+      width: min(100%, 540px);
+      z-index: 45000;
+      background: rgba(255, 255, 255, 0.96);
+      backdrop-filter: blur(12px);
+      border-top: 1px solid var(--border-light);
+      padding: 6px 8px calc(6px + env(safe-area-inset-bottom));
+      box-shadow: 0 -4px 18px rgba(15, 23, 42, 0.06);
+    }
+
+    .gb-dock-inner {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 4px;
+    }
+
+    .gb-tab {
+      background: transparent;
+      border: 0;
+      color: #64748b;
+      padding: 6px 4px;
+      border-radius: 12px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 3px;
+      font-size: 0.6rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .gb-tab.active {
+      color: #16a34a;
+      background: #f0fdf4;
+    }
+
+    .modal-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 55000;
+      background: rgba(15, 23, 42, 0.65);
+      backdrop-filter: blur(5px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 14px;
+    }
+
+    .modal-overlay.active {
+      display: flex;
+    }
+
+    .modal-box {
+      width: 100%;
+      max-width: 470px;
+      max-height: 92dvh;
+      overflow-y: auto;
+      background: #ffffff;
+      border: 1px solid #e2e8f0;
+      border-radius: 22px;
+      padding: 16px;
+      color: #0f172a;
+      box-shadow: 0 24px 54px rgba(15, 23, 42, 0.25);
+    }
+
+    .star-btn {
+      font-size: 1.75rem;
+      color: #cbd5e1;
+      background: transparent;
+      border: 0;
+      cursor: pointer;
+      line-height: 1;
+      transition: transform 0.12s ease, color 0.15s ease;
+    }
+
+    .star-btn:hover {
+      transform: scale(1.12);
+    }
+
+    .star-btn.active {
+      color: #16a34a;
+      text-shadow: 0 0 10px rgba(34, 197, 94, 0.35);
+    }
+
+    .plan-pick {
+      width: 100%;
+      text-align: left;
+      padding: 10px 12px;
+      border-radius: 14px;
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+      color: #0f172a;
+      cursor: pointer;
+      transition: 0.15s ease;
+    }
+
+    .plan-pick.selected {
+      border-color: #16a34a;
+      background: #f0fdf4;
+    }
+
+    .toast {
+      position: fixed;
+      top: 18px;
+      left: 50%;
+      transform: translateX(-50%) translateY(-110px);
+      z-index: 65000;
+      padding: 11px 18px;
+      border-radius: 14px;
+      background: #0f172a;
+      border: 1px solid #22c55e;
+      color: #ffffff;
+      font-size: 0.72rem;
+      font-weight: 800;
+      box-shadow: 0 12px 30px rgba(15, 23, 42, 0.28);
+      transition: transform 0.3s ease;
+      max-width: 90vw;
+      text-align: center;
+    }
+
+    .toast.show {
+      transform: translateX(-50%) translateY(0);
+    }
+
+    #suspensionOverlay, #maintenanceOverlay {
+      position: fixed;
+      inset: 0;
+      z-index: 100000;
+      background: #ffffff;
+      color: #0f172a;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 24px;
+    }
+
+    .select-all {
+      user-select: text;
+      -webkit-user-select: text;
+      -webkit-touch-callout: default;
+    }
+
+    @keyframes pulseDot {
+      0%, 100% { opacity: 0.45; transform: scale(0.95); }
+      50% { opacity: 1; transform: scale(1.08); }
+    }
+
+    .live-dot {
+      animation: pulseDot 1.6s infinite ease-in-out;
+    }
+
+    @keyframes tickerPopIn {
+      0% { opacity: 0; transform: translateY(10px) scale(0.98); }
+      100% { opacity: 1; transform: translateY(0) scale(1); }
+    }
+    .ticker-popup-item {
+      animation: tickerPopIn 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+  </style>
+</head>
+<body>
+
+  <div class="toast" id="toast"></div>
+
+  <!-- SUSPENSION OVERLAY -->
+  <div id="suspensionOverlay" class="hidden">
+    <div class="w-16 h-16 rounded-2xl bg-red-50 border border-red-200 flex items-center justify-center mb-4">
+      <i class="fas fa-ban text-4xl text-[#dc2626]"></i>
+    </div>
+    <h1 class="text-2xl font-black text-slate-900" style="font-family:'Outfit',sans-serif;">Account Suspended</h1>
+    <p class="text-sm text-slate-600 mt-2 max-w-sm">Your account has been suspended by the Admin for violating platform rules. Please contact customer support for assistance.</p>
+  </div>
+
+  <!-- MAINTENANCE OVERLAY -->
+  <div id="maintenanceOverlay" class="hidden">
+    <div class="w-16 h-16 rounded-2xl bg-red-50 border border-red-200 flex items-center justify-center mb-4">
+      <i class="fas fa-tools text-3xl text-[#dc2626]"></i>
+    </div>
+    <h1 class="text-2xl font-black text-slate-900" style="font-family:'Outfit',sans-serif;">Under Maintenance</h1>
+    <p id="maintenanceMessageText" class="text-sm text-slate-600 mt-2 max-w-sm">We are performing scheduled maintenance. Please check back shortly.</p>
+    <div class="mt-5 px-3 py-1 rounded-full bg-green-50 border border-green-200 text-[11px] text-[#16a34a] font-extrabold uppercase tracking-wider">FX-GOFUND</div>
+  </div>
+
+  <!-- AUTH SCREEN -->
+  <section id="authScreen" class="auth-wrap">
+    <div class="text-center mb-6">
+      <div class="flex justify-center mb-3">
+        <!-- Crisp White, Green & Red Candlestick Logo -->
+        <svg viewBox="0 0 64 64" class="w-16 h-16 drop-shadow-sm" xmlns="http://www.w3.org/2000/svg">
+          <circle cx="32" cy="32" r="29" fill="#f8fafc" stroke="#16a34a" stroke-width="2.5" />
+          <line x1="12" y1="47" x2="52" y2="47" stroke="#cbd5e1" stroke-width="1.5" />
+          <!-- Green Bullish Candle -->
+          <line x1="18" y1="21" x2="18" y2="44" stroke="#16a34a" stroke-width="2" />
+          <rect x="15" y="26" width="6" height="13" rx="1.2" fill="#22c55e" />
+          <!-- Red Bearish Candle -->
+          <line x1="27" y1="24" x2="27" y2="45" stroke="#dc2626" stroke-width="2" />
+          <rect x="24" y="29" width="6" height="11" rx="1.2" fill="#ef4444" />
+          <!-- Green Bullish Candle -->
+          <line x1="36" y1="15" x2="36" y2="40" stroke="#16a34a" stroke-width="2" />
+          <rect x="33" y="20" width="6" height="14" rx="1.2" fill="#16a34a" />
+          <!-- Red Pullback Candle -->
+          <line x1="45" y1="12" x2="45" y2="34" stroke="#dc2626" stroke-width="2.2" />
+          <rect x="42" y="16" width="6" height="12" rx="1.2" fill="#ef4444" />
+        </svg>
+      </div>
+      <h1 class="text-3xl font-black tracking-tight text-slate-900 mb-1" style="font-family:'Outfit',sans-serif;">FX-GOFUND</h1>
+      <p class="text-[#16a34a] font-extrabold text-xs uppercase tracking-widest">FX-GOFUND Copy Trading • Everyday Signals</p>
+    </div>
+    <div class="white-card p-5">
+      <div class="grid grid-cols-2 gap-1.5 p-1 rounded-xl bg-slate-100 mb-5">
+        <button type="button" id="authTabSignIn" onclick="switchAuthMode('login')" class="py-2 rounded-lg text-xs font-extrabold uppercase bg-white text-[#16a34a] shadow-sm cursor-pointer border-0">Sign In</button>
+        <button type="button" id="authTabSignUp" onclick="switchAuthMode('register')" class="py-2 rounded-lg text-xs font-extrabold uppercase text-[#dc2626] cursor-pointer border-0 bg-transparent">Sign Up</button>
+      </div>
+      <form id="authForm" onsubmit="handleAuthSubmit(event)" class="space-y-3.5">
+        <div id="registerFields" class="hidden space-y-3.5">
+          <div>
+            <label class="block text-[11px] font-bold text-slate-700 mb-1">Full Name</label>
+            <input type="text" id="regName" class="form-input" value="James Santos" placeholder="e.g. James Santos" />
+          </div>
+          <div>
+            <label class="block text-[11px] font-bold text-slate-700 mb-1">Country <span class="text-[#dc2626]">*</span></label>
+            <select id="regCountry" class="form-input"></select>
+          </div>
+          <div>
+            <label class="block text-[11px] font-bold text-slate-700 mb-1">Referred By (optional)</label>
+            <input type="text" id="regRef" class="form-input uppercase" placeholder="Enter referral code" />
+          </div>
+        </div>
+        <div>
+          <label class="block text-[11px] font-bold text-slate-700 mb-1">Email</label>
+          <input type="email" id="authEmail" required class="form-input" placeholder="you@example.com" />
+        </div>
+        <div>
+          <label class="block text-[11px] font-bold text-slate-700 mb-1">Password</label>
+          <input type="password" id="authPassword" required class="form-input" placeholder="••••••••" />
+        </div>
+        <button type="submit" id="authSubmitBtn" class="green-btn w-full py-3.5 rounded-xl text-xs uppercase tracking-wider mt-2">Sign In</button>
+      </form>
+    </div>
+  </section>
+
+  <!-- MAIN APPLICATION -->
+  <div id="mainApp" class="app hidden">
+    <div class="portal-backdrop" id="portalBackdrop" onclick="togglePortalDrawer(false)"></div>
+    <aside class="portal-drawer" id="portalDrawer">
+      <div class="portal-user-box">
+        <div class="portal-avatar" id="drawerAvatarLetter">J</div>
+        <div class="min-w-0 flex-1">
+          <div class="text-sm font-extrabold text-slate-900 truncate" id="drawerUserName">Trader</div>
+          <div class="text-[11px] font-mono font-bold text-[#16a34a]" id="drawerUserId">ID: —</div>
+        </div>
+      </div>
+      <div class="portal-section-label">Copy Trading Portal</div>
+      <button type="button" class="portal-link active" id="pLink-home" onclick="navigatePortal('home')"><i class="fas fa-border-all"></i> <span>Dashboard</span></button>
+      <button type="button" class="portal-link" id="pLink-vip" onclick="navigatePortal('vip')"><i class="fas fa-crown"></i> <span>VIP Trading Tiers</span></button>
+      <button type="button" class="portal-link" id="pLink-signals" onclick="navigatePortal('signals')"><i class="fas fa-chart-line"></i> <span>Daily Copy Signals</span></button>
+      <button type="button" class="portal-link" id="pLink-team" onclick="navigatePortal('team')"><i class="fas fa-gift"></i> <span>Refer &amp; earn</span></button>
+      <button type="button" class="portal-link" id="pLink-activate" onclick="navigatePortal('activate')"><i class="fas fa-bolt"></i> <span>Activate account</span></button>
+      <button type="button" class="portal-link" id="pLink-withdraw" onclick="navigatePortal('withdraw')"><i class="fas fa-arrow-up"></i> <span>Withdraw</span></button>
+      <button type="button" class="portal-link" id="pLink-profile" onclick="navigatePortal('profile')"><i class="fas fa-user-gear"></i> <span>Account Settings</span></button>
+      <button type="button" class="portal-link" id="pLink-history" onclick="navigatePortal('history')"><i class="fas fa-clock-rotate-left"></i> <span>Withdrawal History</span></button>
+      <div class="portal-section-label mt-1">Help &amp; Info</div>
+      <button type="button" class="portal-link" id="pLink-certificate" onclick="navigatePortal('certificate')"><i class="fas fa-certificate"></i> <span>Certificate</span></button>
+      <button type="button" class="portal-link" id="pLink-rules" onclick="navigatePortal('rules')"><i class="fas fa-scale-balanced"></i> <span>Platform Rules</span></button>
+      <button type="button" class="portal-link" id="pLink-about" onclick="navigatePortal('about')"><i class="fas fa-building-columns"></i> <span>About Us</span></button>
+      <button type="button" class="portal-link" id="pLink-support" onclick="navigatePortal('support')"><i class="fas fa-headset"></i> <span>Customer support</span></button>
+      <button type="button" class="portal-link" id="pLink-chat" onclick="navigatePortal('chat')"><i class="fas fa-comments"></i> <span>Traders Live Chat</span></button>
+      <div class="portal-support-card">
+        <div class="flex items-center gap-2 text-xs font-extrabold text-slate-900"><i class="fas fa-life-ring text-[#dc2626]"></i><span>Account support</span></div>
+        <p class="text-[11px] text-slate-600 mt-1 leading-snug">Complaints &amp; issues are handled directly by the Admin.</p>
+        <button type="button" onclick="navigatePortal('support')" class="mt-2.5 text-xs font-extrabold text-[#dc2626] bg-transparent border-0 cursor-pointer flex items-center gap-1"><span>Submit a complaint</span> <i class="fas fa-arrow-right text-[10px]"></i></button>
+      </div>
+      <div class="mt-auto pt-2 pb-5 border-t border-slate-200">
+        <button type="button" onclick="logout()" class="portal-link text-[#dc2626]"><i class="fas fa-right-from-bracket text-[#dc2626]"></i> <span>Log Out</span></button>
+      </div>
+    </aside>
+
+    <!-- TOPBAR -->
+    <header class="topbar">
+      <div class="flex items-center gap-2.5">
+        <button type="button" class="icon-btn" onclick="togglePortalDrawer()" aria-label="Open Member Portal"><i class="fas fa-bars text-sm"></i></button>
+        <button type="button" onclick="switchTab('home')" class="flex items-center gap-2 bg-transparent border-0 cursor-pointer text-left">
+          <svg viewBox="0 0 40 40" class="w-8 h-8 flex-shrink-0" xmlns="http://www.w3.org/2000/svg">
+            <circle cx="20" cy="20" r="17" fill="#f8fafc" stroke="#16a34a" stroke-width="2" />
+            <line x1="11" y1="14" x2="11" y2="29" stroke="#16a34a" stroke-width="1.6" />
+            <rect x="9" y="17" width="4" height="8" rx="0.8" fill="#22c55e" />
+            <line x1="17" y1="16" x2="17" y2="30" stroke="#dc2626" stroke-width="1.6" />
+            <rect x="15" y="19" width="4" height="7" rx="0.8" fill="#ef4444" />
+            <line x1="23" y1="11" x2="23" y2="27" stroke="#16a34a" stroke-width="1.6" />
+            <rect x="21" y="14" width="4" height="9" rx="0.8" fill="#16a34a" />
+            <line x1="29" y1="9" x2="29" y2="23" stroke="#dc2626" stroke-width="1.8" />
+            <rect x="27" y="12" width="4" height="8" rx="0.8" fill="#ef4444" />
+          </svg>
+          <div>
+            <div class="text-sm font-black text-slate-900 leading-none" style="font-family:'Outfit',sans-serif;">FX-GOFUND</div>
+            <div class="text-[10px] font-bold text-[#16a34a] mt-0.5">Live Traders: <span id="liveUserCount">9,284</span></div>
+          </div>
+        </button>
+      </div>
+      <div class="flex items-center gap-2">
+        <button type="button" onclick="navigatePortal('about')" class="icon-btn" title="About Us"><i class="fas fa-building-columns text-xs"></i></button>
+        <button type="button" onclick="switchTab('profile')" class="w-9 h-9 rounded-full bg-gradient-to-br from-[#16a34a] to-[#ef4444] text-white font-black text-xs border-2 border-white shadow cursor-pointer flex items-center justify-center" id="headerAvatarBtn">J</button>
+      </div>
+    </header>
+
+    <!-- TAB: DASHBOARD -->
+    <section id="tab-home" class="tab-content active space-y-4">
+      <div id="globalAnnouncement" class="hidden white-card p-3 text-center border-green-500/50 bg-green-50/60">
+        <p class="text-xs font-bold text-slate-900 mb-1" id="announcementText"></p>
+        <img id="announcementImage" src="" class="w-full rounded-lg hidden object-cover max-h-48" />
+      </div>
+
+      <div class="green-card p-3.5 text-center relative overflow-hidden">
+        <div class="absolute top-0 right-0 bg-[#dc2626] text-white text-[9px] font-black px-2.5 py-0.5 rounded-bl-lg">EVERYDAY</div>
+        <div class="text-[11px] font-black text-[#15803d] uppercase tracking-wider"><i class="fas fa-bolt mr-1"></i> Instant Crypto Activation &amp; Daily Signals</div>
+        <p class="text-[11px] text-slate-600 mt-0.5">Signals active every day • Withdrawals processed in 0–3 hours (BEP20).</p>
+      </div>
+
+      <div class="white-card p-3 space-y-2">
+        <div class="flex items-center justify-between">
+          <div class="text-[11px] font-black uppercase tracking-wider text-[#15803d] flex items-center gap-1.5">
+            <span class="w-2 h-2 rounded-full bg-[#dc2626] inline-block animate-pulse"></span><span>Live Copy Activations &amp; Withdrawals</span>
+          </div>
+          <span class="text-[10px] font-extrabold text-[#dc2626] bg-red-50 px-2 py-0.5 rounded-full">Live</span>
+        </div>
+        <div id="liveActivityStream" class="overflow-hidden"></div>
+      </div>
+
+      <!-- WALLET CARD -->
+      <div class="white-card p-4">
+        <div class="flex items-center justify-between gap-2">
+          <div>
+            <div class="text-[11px] font-bold uppercase tracking-wider text-slate-500">Total Trading Balance</div>
+            <div class="text-3xl font-black text-slate-900 mt-0.5" style="font-family:'Outfit',sans-serif;" id="mainBalanceDisplay">$0.00</div>
+            <div class="text-[10px] font-extrabold text-[#16a34a] mt-1" id="withdrawableDisplay">Withdrawable: $0.00 (Earned only)</div>
+          </div>
+          <div class="text-right">
+            <span class="inline-block px-2.5 py-1 rounded-full text-[10px] font-extrabold bg-red-50 text-[#dc2626] border border-red-200" id="activePlanBadge">Not Activated</span>
+            <div class="text-[11px] font-bold text-[#16a34a] mt-1" id="daysOnPlatformText">Day 1 of 1/365</div>
+          </div>
+        </div>
+        <div class="grid grid-cols-2 gap-2 mt-4 pt-3.5 border-t border-slate-100 text-center">
+          <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-100">
+            <div class="text-[10px] text-slate-500 font-bold">Activated Capital</div>
+            <div class="text-xs font-extrabold text-slate-900 mt-0.5" id="totalDepositedDisplay">$0.00</div>
+          </div>
+          <div class="p-2.5 rounded-xl bg-green-50/70 border border-green-100">
+            <div class="text-[10px] text-[#15803d] font-bold">Total Copy Profit</div>
+            <div class="text-xs font-extrabold text-[#16a34a] mt-0.5" id="totalEarnedDisplay">$0.00</div>
+          </div>
+          <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-100">
+            <div class="text-[10px] text-slate-500 font-bold">Copy Signals Today</div>
+            <div class="text-xs font-extrabold text-[#16a34a] mt-0.5" id="dashTasksCounter">0 / 5</div>
+          </div>
+          <div class="p-2.5 rounded-xl bg-red-50/70 border border-red-100">
+            <div class="text-[10px] text-[#b91c1c] font-bold">Referral Wallet</div>
+            <div class="text-xs font-extrabold text-[#dc2626] mt-0.5" id="dashReferralWallet">$0.00</div>
+          </div>
+        </div>
+        <div class="grid grid-cols-2 gap-2.5 mt-4">
+          <button type="button" onclick="openActivationModal()" class="green-btn py-2.5 rounded-xl text-xs uppercase tracking-wider"><i class="fas fa-bolt mr-1"></i> Activate Account</button>
+          <button type="button" onclick="openWithdrawModal()" class="red-btn py-2.5 rounded-xl text-xs uppercase tracking-wider"><i class="fas fa-arrow-up mr-1"></i> Withdraw (Min $<span class="live-min-wd">5</span>)</button>
+        </div>
+        <p class="text-[10px] text-slate-500 mt-2 text-center">Activation minimum $<span class="live-min-act">25</span>.00 • Crypto payments credited automatically 24/7.</p>
+      </div>
+
+      <!-- ANNOUNCEMENTS -->
+      <div class="white-card p-4 space-y-3">
+        <div class="flex items-center justify-between">
+          <h2 class="text-sm font-black text-slate-900 flex items-center gap-2" style="font-family:'Outfit',sans-serif;"><i class="fas fa-bullhorn text-[#dc2626]"></i> Announcements</h2>
+          <span class="text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-green-50 text-[#16a34a] border border-green-200"><span class="live-daily-pct">19</span>% Daily • <span class="live-wd-fee">15</span>% Wdw Fee</span>
+        </div>
+        <div class="grid grid-cols-1 gap-3">
+          <div class="rounded-2xl overflow-hidden border border-green-200 bg-slate-50">
+            <img loading="lazy" src="https://images.unsplash.com/photo-1451187580459-43490279c0fa?auto=format&fit=crop&w=900&q=80"
+              onerror="this.onerror=null;this.src='https://placehold.co/900x420/f0fdf4/16a34a?text=GLOBAL+FOREX+NETWORK';" class="w-full h-36 object-cover" />
+            <div class="p-3 bg-white">
+              <div class="text-xs font-extrabold text-[#16a34a]">Refer &amp; Earn Downliner Rewards (<span class="live-ref-l1">5</span>% / <span class="live-ref-l2">2</span>% / <span class="live-ref-l3">1</span>%)</div>
+              <p class="text-[11px] text-slate-600 mt-0.5">Referral commissions go to your <b>Referral Wallet</b>. Transfer to your Profit Wallet once you reach $<span class="live-min-ref">15</span>.</p>
+            </div>
+          </div>
+          <div class="rounded-2xl overflow-hidden border border-red-200 bg-slate-50">
+            <img loading="lazy" src="https://images.unsplash.com/photo-1551288049-bebda4e38f71?auto=format&fit=crop&w=900&q=80"
+              onerror="this.onerror=null;this.src='https://placehold.co/900x420/fef2f2/dc2626?text=FX-GOFUND+COPY+SIGNALS';" class="w-full h-36 object-cover" />
+            <div class="p-3 bg-white">
+              <div class="text-xs font-extrabold text-[#dc2626]"><span class="live-daily-pct">19</span>% Daily Copy Yield • Min Activation $<span class="live-min-act">25</span> • Min Withdraw $<span class="live-min-wd">5</span></div>
+              <p class="text-[11px] text-slate-600 mt-0.5">Signals are available <b>every day</b>! Execute up to <span class="live-max-tasks">3</span> daily copy trades across 3 live TradingView terminals.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- VIP PACKAGES -->
+      <div class="white-card p-4 space-y-3" id="vipUnlockList">
+        <div class="flex items-center justify-between">
+          <h2 class="text-sm font-black text-slate-900" style="font-family:'Outfit',sans-serif;"><i class="fas fa-crown text-[#16a34a] mr-1.5"></i> VIP Copy Trading Tiers</h2>
+          <span class="text-[10px] font-extrabold text-[#dc2626] bg-red-50 px-2 py-0.5 rounded-full"><span class="live-daily-pct">19</span>% Daily</span>
+        </div>
+        <div id="vipCardsContainer" class="space-y-2.5"></div>
+      </div>
+    </section>
+
+    <!-- TAB: FOREX COPY SIGNALS -->
+    <section id="tab-signals" class="tab-content space-y-4">
+      <div class="white-card p-4">
+        <div class="flex items-center justify-between gap-2">
+          <div>
+            <h2 class="text-base font-black text-slate-900" style="font-family:'Outfit',sans-serif;">Everyday Live TradingView Terminals</h2>
+            <p class="text-[11px] text-slate-600">Available <b>Every Day (7 Days/Week)</b> • Max <b><span class="live-max-tasks">3</span> copy trades/day</b> • 5 Verified TradingView Terminals.</p>
+          </div>
+          <span class="px-3 py-1 rounded-full text-xs font-black bg-[#16a34a] text-white whitespace-nowrap" id="signalLimitBadge">0 / 3 Copied</span>
+        </div>
+        <div id="weekdayScheduleBanner" class="mt-3 p-2.5 rounded-xl bg-green-50 border border-green-200 text-[11px] font-bold text-[#15803d]">
+          Signals are OPEN every day of the week! Execute up to 3 institutional copy trades daily on live TradingView terminals.
+        </div>
+      </div>
+
+      <div class="white-card p-4 space-y-3">
+        <div class="flex items-center justify-between">
+          <h3 class="text-xs font-black uppercase tracking-wider text-[#16a34a]">5 Live TradingView Signal Terminals (Everyday)</h3>
+          <span class="text-[10px] font-bold text-slate-500" id="availableSignalsCountLabel">5 Terminals</span>
+        </div>
+        <div class="flex flex-wrap gap-1.5" id="signalCategoryChips">
+          <button type="button" onclick="setSignalCategory('all')" data-cat="all" class="px-2.5 py-1 rounded-full text-[10px] font-extrabold uppercase bg-[#16a34a] text-white cursor-pointer border-0">All (5)</button>
+          <button type="button" onclick="setSignalCategory('gold')" data-cat="gold" class="px-2.5 py-1 rounded-full text-[10px] font-extrabold uppercase bg-slate-100 text-slate-700 cursor-pointer border border-slate-200">Gold</button>
+          <button type="button" onclick="setSignalCategory('crypto')" data-cat="crypto" class="px-2.5 py-1 rounded-full text-[10px] font-extrabold uppercase bg-slate-100 text-slate-700 cursor-pointer border border-slate-200">Crypto (BTC/ETH)</button>
+          <button type="button" onclick="setSignalCategory('forex')" data-cat="forex" class="px-2.5 py-1 rounded-full text-[10px] font-extrabold uppercase bg-slate-100 text-slate-700 cursor-pointer border border-slate-200">Forex (EUR/GBP)</button>
+        </div>
+        <div class="space-y-4" id="activeSignalsGrid"></div>
+        <div class="text-center pt-1">
+          <button type="button" id="loadMoreSignalsBtn" onclick="loadMoreSignals()" class="px-4 py-2 rounded-xl text-[11px] font-extrabold uppercase bg-green-50 text-[#15803d] border border-green-300 cursor-pointer">Load More Signals</button>
+        </div>
+      </div>
+
+      <div class="white-card p-4 space-y-3">
+        <div class="flex items-center justify-between">
+          <h3 class="text-xs font-black uppercase tracking-wider text-[#dc2626]">Copied Today</h3>
+          <span class="text-[10px] font-bold text-[#16a34a]" id="copiedCountLabel">0 Copied</span>
+        </div>
+        <div class="space-y-3" id="copiedSignalsGrid"><div class="text-slate-500 text-[11px] py-2">No copy trades executed yet today.</div></div>
+      </div>
+    </section>
+
+    <!-- TAB: TEAM / REFERRALS -->
+    <section id="tab-team" class="tab-content space-y-4">
+      <div class="white-card p-4">
+        <h2 class="text-base font-black text-slate-900" style="font-family:'Outfit',sans-serif;">Refer &amp; Earn</h2>
+        <p class="text-[11px] text-slate-600 mt-0.5">Instant referral bonuses (<span class="live-ref-l1">5</span>% / <span class="live-ref-l2">2</span>% / <span class="live-ref-l3">1</span>%) land in your <b>Referral Wallet</b> — separate from your Profit Wallet.</p>
+        <div class="mt-3 p-3 rounded-xl bg-slate-50 border border-slate-200 space-y-2">
+          <div class="text-[10px] text-slate-500 font-bold uppercase">Your Referral Code</div>
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-sm font-mono font-extrabold text-[#16a34a] select-all" id="referralCodeText">FXG-—</span>
+            <button type="button" onclick="copyReferralCode()" class="green-btn px-3 py-1.5 rounded-lg text-[11px] uppercase">Copy Code</button>
+          </div>
+          <div class="border-t border-slate-200 my-1"></div>
+          <div class="text-[10px] text-slate-500 font-bold uppercase">Your Referral Link</div>
+          <div class="flex items-center justify-between gap-2">
+            <input type="text" id="referralLinkInput" readonly class="bg-transparent text-[10px] text-slate-900 w-full outline-none font-mono truncate select-all" value="Loading...">
+            <button type="button" onclick="copyReferralLink()" class="green-btn px-3 py-1.5 rounded-lg text-[11px] uppercase whitespace-nowrap">Copy Link</button>
+          </div>
+        </div>
+        <div class="mt-3 p-3 rounded-xl bg-red-50/70 border border-red-200 flex items-center justify-between gap-2">
+          <div>
+            <div class="text-[10px] text-[#b91c1c] font-bold uppercase">Referral Wallet (Min $<span class="live-min-ref">15</span> to transfer)</div>
+            <div class="text-base font-black text-[#dc2626]" id="referralBonusBalanceText">$0.00</div>
+          </div>
+          <button type="button" onclick="transferReferralToMain()" class="green-btn px-3.5 py-2 rounded-xl text-[11px] uppercase">Transfer to Profit</button>
+        </div>
+        <p class="text-[10px] text-slate-500 mt-2">Referral funds are only withdrawable after they are transferred to your Profit Wallet (minimum transfer $<span class="live-min-ref">15</span>).</p>
+        <div class="grid grid-cols-3 gap-2 mt-3 text-center">
+          <div class="p-2.5 rounded-xl bg-green-50/70 border border-green-100"><div class="text-[10px] text-[#15803d] font-bold">Level 1 (<span class="live-ref-l1">5</span>%)</div><div class="text-sm font-black text-[#16a34a] mt-0.5" id="l1Count">0 Members</div></div>
+          <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-200"><div class="text-[10px] text-slate-600 font-bold">Level 2 (<span class="live-ref-l2">2</span>%)</div><div class="text-sm font-black text-slate-900 mt-0.5" id="l2Count">0 Members</div></div>
+          <div class="p-2.5 rounded-xl bg-red-50/70 border border-red-100"><div class="text-[10px] text-[#b91c1c] font-bold">Level 3 (<span class="live-ref-l3">1</span>%)</div><div class="text-sm font-black text-[#dc2626] mt-0.5" id="l3Count">0 Members</div></div>
+        </div>
+      </div>
+      <div class="white-card p-4 space-y-2.5">
+        <div class="flex items-center justify-between">
+          <div class="text-xs font-extrabold uppercase tracking-wider text-[#16a34a]">My Downliners</div>
+          <div class="text-[10px] font-bold text-slate-500">Total: <span id="totalDownlineCount">0</span></div>
+        </div>
+        <div id="downlinerList" class="space-y-2">
+          <div class="text-center py-4 text-xs text-slate-500">You have no downliners yet. Share your referral link to start building your team.</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB: LIVE CHAT -->
+    <section id="tab-chat" class="tab-content space-y-3">
+      <div class="white-card p-4">
+        <div class="flex items-center justify-between gap-2">
+          <div>
+            <h2 class="text-base font-black text-slate-900 flex items-center gap-2" style="font-family:'Outfit',sans-serif;"><i class="fas fa-comments text-[#16a34a] text-xs"></i><span>Traders Live Chat</span></h2>
+            <p class="text-[11px] text-slate-600 mt-0.5">Open to all FX-GOFUND traders • Signals, Text, Emojis &amp; Images.</p>
+          </div>
+          <span id="chatStatusPill" class="px-2.5 py-1 rounded-full text-[10px] font-extrabold bg-green-50 text-[#16a34a] border border-green-200">Open</span>
+        </div>
+        <div class="mt-3 flex gap-2 overflow-x-auto pb-1" id="chatGroupTabs">
+          <button type="button" class="chat-group-pill active" data-group="main" onclick="selectChatGroup('main')"><i class="fas fa-globe mr-1"></i> Main</button>
+        </div>
+        <div id="chatActiveBox" class="mt-3 space-y-2.5">
+          <div id="chatClosedBanner" class="hidden p-3 rounded-xl bg-red-50 border border-red-200 text-[11px] font-bold text-[#dc2626] text-center"><i class="fas fa-lock mr-1"></i> Chat is temporarily closed by Admin</div>
+          <div id="chatGroupLockBanner" class="hidden p-2.5 rounded-xl bg-red-50 border border-red-200 text-[11px] font-bold text-[#dc2626] text-center"><i class="fas fa-users-slash mr-1"></i> This group is closed</div>
+          <div class="chat-box" id="chatFeedBox"></div>
+          <div id="chatBlockedBanner" class="hidden p-2 rounded-xl bg-red-50 border border-red-200 text-[11px] font-bold text-[#dc2626] text-center"><i class="fas fa-ban mr-1"></i> You have been blocked from sending messages by the Admin.</div>
+          <form id="chatSendForm" onsubmit="sendChatMessage(event)" class="flex items-center gap-2">
+            <button type="button" id="chatImageBtn" onclick="document.getElementById('chatImageInput').click()" class="w-10 h-10 rounded-xl bg-slate-100 border border-slate-200 text-[#16a34a] flex items-center justify-center shrink-0 cursor-pointer"><i class="fas fa-image"></i></button>
+            <input type="file" id="chatImageInput" accept="image/*" class="hidden" onchange="handleChatImageUpload(event)">
+            <input type="text" id="chatTextInput" class="form-input flex-1" placeholder="Share trade insights or message..." maxlength="240" required />
+            <button type="submit" id="chatSendBtn" class="green-btn px-4 py-3 rounded-xl text-xs uppercase"><i class="fas fa-paper-plane"></i></button>
+          </form>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB: PROFILE -->
+    <section id="tab-profile" class="tab-content space-y-4">
+      <div class="white-card p-5 relative overflow-hidden">
+        <div class="absolute top-0 right-0 w-32 h-32 bg-green-50 rounded-bl-full pointer-events-none"></div>
+        <div class="flex items-start gap-4">
+          <div class="w-16 h-16 rounded-2xl bg-gradient-to-br from-[#16a34a] to-[#ef4444] text-white font-black text-2xl flex items-center justify-center border-2 border-green-200 shadow" id="profileAvatarLetter">J</div>
+          <div class="flex-1 min-w-0 pt-1">
+            <div class="text-xl font-black text-slate-900 truncate uppercase" style="font-family:'Outfit',sans-serif;" id="profileNameText">TRADER</div>
+            <div class="text-sm text-slate-500 font-bold truncate" id="profileHandleText">@trader</div>
+          </div>
+        </div>
+        <div class="mt-5 space-y-3">
+          <div>
+            <div class="text-[9px] font-extrabold tracking-wider text-slate-500 uppercase mb-1">Trader ID</div>
+            <div class="flex items-center justify-between bg-slate-50 rounded-xl p-3 border border-slate-200">
+              <span class="text-sm font-mono font-black text-slate-900 select-all" id="profileMemberIdText">FXG-—</span>
+              <button type="button" onclick="copyMemberId()" class="w-8 h-8 rounded-lg bg-[#16a34a] text-white flex items-center justify-center border-0 cursor-pointer"><i class="fas fa-copy text-xs"></i></button>
+            </div>
+          </div>
+          <div class="grid grid-cols-2 gap-3 pt-2">
+            <div>
+              <div class="text-[9px] font-extrabold tracking-wider text-slate-500 uppercase mb-1">VIP Tier</div>
+              <div class="text-sm font-black text-slate-900" id="profileRankText">Level 0</div>
+              <div class="text-[10px] text-slate-500 mt-0.5" id="profileRankLevelText">No Deposit</div>
+            </div>
+            <div>
+              <div class="text-[9px] font-extrabold tracking-wider text-slate-500 uppercase mb-1">Trader Since</div>
+              <div class="text-sm font-black text-slate-900" id="profileJoinedText">—</div>
+              <div class="text-[10px] text-[#16a34a] font-bold mt-0.5 flex items-center gap-1"><span class="w-1.5 h-1.5 rounded-full bg-[#16a34a]"></span> Active account</div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="white-card p-4">
+        <div class="space-y-3 text-xs">
+          <div class="flex justify-between items-center py-2 border-b border-slate-100"><span class="text-slate-500 font-bold">Country</span><span class="font-extrabold text-slate-900" id="acctCountry">—</span></div>
+          <div class="flex justify-between items-center py-2 border-b border-slate-100"><span class="text-slate-500 font-bold">Member Since</span><span class="font-extrabold text-slate-900" id="acctMemberSince">—</span></div>
+          <div class="flex justify-between items-center py-2 border-b border-slate-100"><span class="text-slate-500 font-bold">Active Copy Plan</span><span class="font-extrabold text-slate-900" id="acctActivePlan">None</span></div>
+          <div class="flex justify-between items-center py-2 border-b border-slate-100"><span class="text-slate-500 font-bold">Deposit Status</span><span class="font-extrabold text-[#16a34a]" id="acctDepositStatus">—</span></div>
+          <div class="flex justify-between items-center py-2 border-b border-slate-100"><span class="text-slate-500 font-bold">Total Earned</span><span class="font-extrabold text-[#16a34a]" id="acctTotalEarned">$0.00</span></div>
+          <div class="flex justify-between items-center py-2 border-b border-slate-100"><span class="text-slate-500 font-bold">Total Withdrawn</span><span class="font-extrabold text-[#dc2626]" id="acctTotalWithdrawn">$0.00</span></div>
+          <div class="flex justify-between items-center py-2"><span class="text-slate-500 font-bold">Account UID</span><span class="font-mono text-[10px] text-slate-500 text-right truncate max-w-[150px]" id="acctAccountId">—</span></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB: HISTORY -->
+    <section id="tab-history" class="tab-content space-y-4">
+      <div class="white-card p-4">
+        <div class="flex items-center justify-between">
+          <h2 class="text-base font-black text-slate-900" style="font-family:'Outfit',sans-serif;">Withdrawal History</h2>
+          <span class="px-2.5 py-1 rounded-full text-[10px] font-black bg-red-50 text-[#dc2626] border border-red-200" id="historyCountBadge">0</span>
+        </div>
+        <p class="text-[11px] text-slate-500 mt-0.5">All your withdrawal requests.</p>
+        <div id="withdrawalHistoryList" class="mt-4 space-y-3"></div>
+      </div>
+    </section>
+
+    <!-- TAB: CERTIFICATE -->
+    <section id="tab-certificate" class="tab-content space-y-4">
+      <div class="white-card p-4">
+        <h2 class="text-base font-black text-slate-900 mb-2" style="font-family:'Outfit',sans-serif;">Brokerage &amp; Copy Trading Certificate</h2>
+        <p class="text-[11px] text-slate-500 mb-4">Official certificate of registration and compliance for FX-GOFUND.</p>
+        <div id="certificatePlaceholder" class="w-full h-64 rounded-xl border border-dashed border-green-300 bg-green-50/40 flex flex-col items-center justify-center text-[#15803d]">
+          <i class="fas fa-certificate text-4xl mb-3"></i>
+          <span class="text-xs font-bold">Certificate will be attached by Admin</span>
+        </div>
+        <img id="platformCertificateImg" src="" class="w-full rounded-lg border border-slate-200 hidden object-cover" />
+      </div>
+    </section>
+
+    <!-- TAB: RULES -->
+    <section id="tab-rules" class="tab-content space-y-4">
+      <div class="white-card p-4 space-y-3">
+        <h2 class="text-base font-black text-slate-900" style="font-family:'Outfit',sans-serif;">Platform Rules</h2>
+        <div id="rulesContent" class="space-y-2 text-[11px] text-slate-600 leading-relaxed">
+          <div class="p-3 rounded-xl bg-green-50/60 border border-green-100"><div class="text-[#15803d] font-extrabold text-xs mb-1">1. Account &amp; Activation</div>One account per trader. Activation starts at <b>$<span class="live-min-act">25</span>.00</b> ($25, $50, $100, $300, $1,000, $5,000 tiers). Everyday copy signals and daily yield unlock once activated.</div>
+          <div class="p-3 rounded-xl bg-red-50/60 border border-red-100"><div class="text-[#dc2626] font-extrabold text-xs mb-1">2. Deposits</div>Deposits and activations are processed <b>24 hours a day, 7 days a week</b>. We accept USDT via BEP20 and TRC20 networks.</div>
+          <div class="p-3 rounded-xl bg-green-50/60 border border-green-100"><div class="text-[#15803d] font-extrabold text-xs mb-1">3. Everyday Copy Signals &amp; Execution</div>Three live TradingView terminals run <b>every day (Monday–Sunday)</b>. Maximum <b><span class="live-max-tasks">3</span> copy trades per day</b>.</div>
+          <div class="p-3 rounded-xl bg-red-50/60 border border-red-100"><div class="text-[#dc2626] font-extrabold text-xs mb-1">4. Profit Wallet vs Referral Wallet</div>Your <b>Profit Wallet</b> holds copy-trading returns and is withdrawable. Your <b>Referral Wallet</b> holds referral commissions and must reach <b>$<span class="live-min-ref">15</span></b> before transferring to Profit.</div>
+          <div class="p-3 rounded-xl bg-green-50/60 border border-green-100"><div class="text-[#15803d] font-extrabold text-xs mb-1">5. Withdrawals</div>Minimum withdrawal is <b>$<span class="live-min-wd">5</span></b>. Withdrawals are strictly processed via <b>USDT BEP20</b>. A <b><span class="live-wd-fee">15</span>%</b> processing fee applies. Processed in <b>0–3 hours</b>.</div>
+          <div class="p-3 rounded-xl bg-red-50/60 border border-red-100"><div class="text-[#dc2626] font-extrabold text-xs mb-1">6. Conduct &amp; Support</div>Abusive language in live chat, multi-accounting, or attempts to exploit the platform will result in immediate suspension.</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB: ABOUT -->
+    <section id="tab-about" class="tab-content space-y-4">
+      <div class="white-card p-4 space-y-3.5">
+        <div class="flex items-center justify-between">
+          <h2 class="text-base font-black text-slate-900" style="font-family:'Outfit',sans-serif;">About FX-GOFUND</h2>
+          <span class="px-2.5 py-0.5 rounded-full text-[10px] font-extrabold bg-green-50 text-[#16a34a] border border-green-200">USA Registered</span>
+        </div>
+
+        <div class="p-3.5 rounded-xl bg-gradient-to-br from-green-50/80 to-slate-50 border border-green-200/80 space-y-2 text-xs text-slate-700 leading-relaxed">
+          <div class="text-xs font-black text-[#15803d] uppercase tracking-wider flex items-center gap-1.5">
+            <i class="fas fa-chart-candlestick"></i> What FX-GOFUND Is &amp; What We Do
+          </div>
+          <p>
+            <b>FX-GOFUND</b> is a U.S.-headquartered algorithmic copy-trading and quantitative signal execution platform built to bridge institutional-grade Forex, Spot Gold (XAU/USD), and Digital Asset trading with everyday retail investors.
+          </p>
+          <p>
+            Instead of requiring years of manual chart analysis or risky leverage management, FX-GOFUND connects member accounts directly to our <b>5 Verified Live TradingView Signal Terminals</b>. Our quantitative desk and automated liquidity algorithms scan global London, New York, and Asian sessions 24/7—delivering high-probability intraday setups with pre-calculated Entry, Take-Profit, and Stop-Loss parameters.
+          </p>
+          <p>
+            Members simply activate a VIP Copy Tier, execute up to <b>3 verified copy signals daily</b> directly from their dashboard, and earn structured daily copy-trading yields alongside multi-tier affiliate rewards (<b>5% / 2% / 1%</b>) and fast USDT BEP20 payouts.
+          </p>
+        </div>
+
+        <div id="aboutContent" class="space-y-2 text-xs">
+          <div class="p-3 rounded-xl bg-slate-50 border border-slate-100 flex justify-between items-center"><span class="text-slate-500">Founder &amp; Chief Executive Officer</span><span class="font-extrabold text-[#16a34a]">Jonathan Vance</span></div>
+          <div class="p-3 rounded-xl bg-slate-50 border border-slate-100 flex justify-between items-center"><span class="text-slate-500">Core Business Model</span><span class="font-extrabold text-slate-900">Algorithmic Institutional Copy Trading</span></div>
+          <div class="p-3 rounded-xl bg-slate-50 border border-slate-100 flex justify-between items-center"><span class="text-slate-500">Traded Markets</span><span class="font-extrabold text-slate-900">Gold (XAU/USD), Major FX &amp; Crypto</span></div>
+          <div class="p-3 rounded-xl bg-slate-50 border border-slate-100 flex justify-between items-center"><span class="text-slate-500">Daily Yield / Withdrawal Fee</span><span class="font-extrabold text-[#dc2626]">19% Daily / 15% Fee</span></div>
+          <div class="p-3 rounded-xl bg-slate-50 border border-slate-100 flex justify-between items-center"><span class="text-slate-500">Team Referral Commission</span><span class="font-extrabold text-[#16a34a]">5% (L1) • 2% (L2) • 1% (L3)</span></div>
+          <div class="p-3 rounded-xl bg-slate-50 border border-slate-100">
+            <div class="text-slate-500 text-[11px] font-bold">U.S. Global Headquarters</div>
+            <div class="font-extrabold text-slate-900 mt-0.5">350 Fifth Avenue, Suite 4810, New York, NY 10118, United States</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB: SUPPORT -->
+    <section id="tab-support" class="tab-content space-y-4">
+      <div class="white-card p-4">
+        <h2 class="text-base font-black text-slate-900 flex items-center gap-2" style="font-family:'Outfit',sans-serif;"><i class="fas fa-headset text-[#16a34a] text-sm"></i> Customer Support</h2>
+        <p class="text-[11px] text-slate-500 mt-0.5">All complaints and issues are reviewed directly by the <b>Admin</b>.</p>
+        <form onsubmit="submitSupportTicket(event)" class="mt-3 space-y-3">
+          <div>
+            <label class="block text-[11px] font-bold text-slate-700 mb-1">Issue Type</label>
+            <select id="ticketCategory" class="form-input" required>
+              <option value="Deposit / Activation">Deposit / Activation</option>
+              <option value="Withdrawal">Withdrawal</option>
+              <option value="Copy Signal Execution">Copy Signal Execution</option>
+              <option value="Account">Account</option>
+              <option value="Referral Bonus">Referral Bonus</option>
+              <option value="Complaint">Complaint</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-[11px] font-bold text-slate-700 mb-1">Subject</label>
+            <input type="text" id="ticketSubject" class="form-input" placeholder="Short summary" maxlength="120" required />
+          </div>
+          <div>
+            <label class="block text-[11px] font-bold text-slate-700 mb-1">Message</label>
+            <textarea id="ticketMessage" class="form-input" rows="4" placeholder="Describe your issue..." maxlength="1200" required></textarea>
+          </div>
+          <button type="submit" class="green-btn w-full py-3 rounded-xl text-xs uppercase tracking-wider"><i class="fas fa-paper-plane mr-1"></i> Submit to Admin</button>
+        </form>
+      </div>
+      <div class="white-card p-4">
+        <h3 class="text-xs font-extrabold uppercase tracking-wider text-[#16a34a] mb-2.5">My Tickets</h3>
+        <div id="myTicketsList" class="space-y-2 text-xs"><div class="text-slate-500 text-[11px]">No tickets submitted yet.</div></div>
+      </div>
+    </section>
+
+    <button type="button" class="floating-chat-fab" onclick="switchTab('chat')" aria-label="Live Chat"><i class="fas fa-comment"></i></button>
+
+    <!-- BOTTOM 5-TAB DOCK -->
+    <nav class="gb-dock">
+      <div class="gb-dock-inner">
+        <button type="button" class="gb-tab active" id="nav-home" onclick="switchTab('home')"><i class="fas fa-house text-sm"></i><span>Home</span></button>
+        <button type="button" class="gb-tab" id="nav-signals" onclick="switchTab('signals')"><i class="fas fa-chart-line text-sm"></i><span>Signals</span></button>
+        <button type="button" class="gb-tab" id="nav-team" onclick="switchTab('team')"><i class="fas fa-users text-sm"></i><span>Team</span></button>
+        <button type="button" class="gb-tab" id="nav-chat" onclick="switchTab('chat')"><i class="fas fa-comments text-sm"></i><span>Chat</span></button>
+        <button type="button" class="gb-tab" id="nav-profile" onclick="switchTab('profile')"><i class="fas fa-user text-sm"></i><span>Account</span></button>
+      </div>
+    </nav>
+  </div>
+
+  <!-- FOREX COPY TRADE EXECUTION MODAL WITH LIVE TRADINGVIEW CHART & COPY TRADE BUTTON BELOW -->
+  <div class="modal-overlay" id="signalModal">
+    <div class="modal-box space-y-3">
+      <div class="flex items-center justify-between border-b border-slate-200 pb-2.5">
+        <div class="flex items-center gap-2 min-w-0">
+          <span id="modalSignalDirectionBadge" class="px-2.5 py-0.5 rounded-full text-[10px] font-black uppercase bg-green-100 text-[#15803d] border border-green-300">BUY</span>
+          <h3 class="text-sm font-black text-slate-900 truncate" id="modalSignalTitle">EUR/USD</h3>
+        </div>
+        <button type="button" onclick="closeSignalModal()" class="icon-btn w-8 h-8"><i class="fas fa-xmark text-xs"></i></button>
+      </div>
+
+      <!-- LIVE TRADINGVIEW WIDGET CONTAINER -->
+      <div class="w-full rounded-xl overflow-hidden bg-slate-50 border border-slate-200 p-2">
+        <div class="flex items-center justify-between text-[10px] font-extrabold text-slate-600 mb-1.5 px-1">
+          <span id="modalSignalSessionInfo">EVERYDAY FEED • M15</span>
+          <span class="text-[#16a34a] flex items-center gap-1"><span class="w-1.5 h-1.5 rounded-full bg-[#16a34a] live-dot"></span> TRADINGVIEW LIVE</span>
+        </div>
+        <div id="modalTradingViewChartBox" class="w-full h-52 rounded-lg overflow-hidden border border-slate-200 bg-white relative"></div>
+        <div class="grid grid-cols-3 gap-1.5 mt-2 text-center">
+          <div class="p-1.5 rounded-lg bg-white border border-slate-200">
+            <div class="text-[9px] text-slate-500 font-bold uppercase">Entry Price</div>
+            <div class="text-[11px] font-mono font-black text-slate-900" id="modalSignalEntry">1.0842</div>
+          </div>
+          <div class="p-1.5 rounded-lg bg-green-50 border border-green-200">
+            <div class="text-[9px] text-[#15803d] font-bold uppercase">Take Profit</div>
+            <div class="text-[11px] font-mono font-black text-[#16a34a]" id="modalSignalTp">1.0915</div>
+          </div>
+          <div class="p-1.5 rounded-lg bg-red-50 border border-red-200">
+            <div class="text-[9px] text-[#b91c1c] font-bold uppercase">Stop Loss</div>
+            <div class="text-[11px] font-mono font-black text-[#dc2626]" id="modalSignalSl">1.0805</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 5-STAR CONFIRMATION + PROMINENT COPY TRADE BUTTON DIRECTLY BELOW CHART -->
+      <div class="p-3 rounded-xl bg-slate-50 border border-slate-200 space-y-2.5">
+        <div class="flex items-center justify-between">
+          <div>
+            <div class="text-[11px] font-extrabold text-slate-800">1. Tap 5 Stars to Verify Signal</div>
+            <div class="text-[10px] font-bold text-[#dc2626]" id="modalExecutionCountText">Daily Copy Trades: 0 / 3 Used</div>
+          </div>
+          <div class="text-right">
+            <div class="text-[10px] text-slate-500 font-bold">Copy Payout</div>
+            <div class="text-sm font-black text-[#16a34a]" id="modalSignalReward">+$1.58</div>
+          </div>
+        </div>
+
+        <div class="flex items-center justify-center gap-2 py-1 bg-white rounded-xl border border-slate-200" id="ratingStarsGroup">
+          <button type="button" class="star-btn" data-star="1" onclick="selectStar(1)">★</button>
+          <button type="button" class="star-btn" data-star="2" onclick="selectStar(2)">★</button>
+          <button type="button" class="star-btn" data-star="3" onclick="selectStar(3)">★</button>
+          <button type="button" class="star-btn" data-star="4" onclick="selectStar(4)">★</button>
+          <button type="button" class="star-btn" data-star="5" onclick="selectStar(5)">★</button>
+        </div>
+
+        <button type="button" id="claimSignalRewardBtn" onclick="executeCopySignal()" disabled class="green-btn w-full py-3.5 rounded-xl text-xs uppercase tracking-wider flex items-center justify-center gap-2">
+          <i class="fas fa-copy"></i>
+          <span>Copy Trade — Tap 5 Stars First</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ACTIVATION MODAL -->
+  <div class="modal-overlay" id="activationModal">
+    <div class="modal-box space-y-3.5">
+      <div class="flex items-center justify-between border-b border-slate-200 pb-2.5">
+        <h3 class="text-sm font-black text-slate-900">Activate / Upgrade Copy Tier</h3>
+        <button type="button" onclick="closeActivationModal()" class="icon-btn w-8 h-8"><i class="fas fa-xmark text-xs"></i></button>
+      </div>
+      <p class="text-[11px] text-slate-600">Choose a VIP Copy Trading tier ($25 to $5,000). Minimum activation is <b class="text-[#16a34a]">$<span class="live-min-act">25</span>.00</b>. Crypto payments confirmed <b>24/7</b>.</p>
+      <div id="activationPlanList" class="space-y-2 max-h-56 overflow-y-auto pr-1"></div>
+      <div class="p-3 rounded-xl bg-green-50 border border-green-200 flex items-center justify-between text-xs">
+        <span class="text-slate-700 font-bold">Amount to pay</span>
+        <span class="font-black text-[#16a34a] text-base" id="activationAmountText">$25.00</span>
+      </div>
+
+      <div id="manualActivationBlock" class="space-y-3 pt-2 border-t border-slate-200">
+        <div class="p-3 rounded-xl bg-slate-50 border border-slate-200 text-[11px] space-y-2.5">
+          <div class="text-[#15803d] font-extrabold flex items-center justify-between">
+            <span>USDT Deposit Addresses</span>
+            <span class="text-[9px] font-bold text-slate-500 uppercase tracking-wider">Tap 📋 to copy</span>
+          </div>
+
+          <div>
+            <span class="text-slate-500 text-[9px] block mb-1 font-bold">BEP20 (BSC)</span>
+            <div class="flex items-center gap-2">
+              <div class="font-mono text-slate-900 break-all flex-1 select-all cursor-text p-2 rounded-lg bg-white border border-slate-200"
+                   id="depositWalletBep20" onclick="selectElementText(this)">0x71C7656EC7ab88b098defB751B7401B5f6d8976F</div>
+              <button type="button" onclick="copyDepositAddress('bep20')"
+                      class="w-9 h-9 rounded-lg bg-[#16a34a] text-white flex items-center justify-center shrink-0 border-0 cursor-pointer"
+                      title="Copy BEP20 address"><i class="fas fa-copy text-[11px]"></i></button>
+            </div>
+          </div>
+
+          <div>
+            <span class="text-slate-500 text-[9px] block mb-1 font-bold">TRC20 (Tron)</span>
+            <div class="flex items-center gap-2">
+              <div class="font-mono text-slate-900 break-all flex-1 select-all cursor-text p-2 rounded-lg bg-white border border-slate-200"
+                   id="depositWalletTrc20" onclick="selectElementText(this)">TNPeeaaFB7K9cmo4uQpcU32zGK8G1NYqeL</div>
+              <button type="button" onclick="copyDepositAddress('trc20')"
+                      class="w-9 h-9 rounded-lg bg-[#dc2626] text-white flex items-center justify-center shrink-0 border-0 cursor-pointer"
+                      title="Copy TRC20 address"><i class="fas fa-copy text-[11px]"></i></button>
+            </div>
+          </div>
+        </div>
+        <div>
+          <label class="block text-[11px] font-bold text-slate-700 mb-1">Upload Payment Receipt</label>
+          <input type="file" id="depositProofFile" accept="image/*" class="form-input text-xs" />
+        </div>
+        <button type="button" id="confirmDepositBtn" onclick="confirmManualActivation()" class="green-btn w-full py-3 rounded-xl text-xs uppercase tracking-wider">Submit for Admin Approval (24/7)</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- WITHDRAW MODAL -->
+  <div class="modal-overlay" id="withdrawModal">
+    <div class="modal-box space-y-3.5">
+      <div class="flex items-center justify-between border-b border-slate-200 pb-2.5">
+        <h3 class="text-sm font-black text-slate-900">Withdraw Profits (Min $<span class="live-min-wd">5</span>)</h3>
+        <button type="button" onclick="closeWithdrawModal()" class="icon-btn w-8 h-8"><i class="fas fa-xmark text-xs"></i></button>
+      </div>
+      <div id="withdrawHoursBanner" class="p-2.5 rounded-xl bg-red-50 border border-red-200 text-[11px] font-bold text-[#dc2626]">Withdrawals are processed in 0–3 hours (15% fee).</div>
+      <div>
+        <label class="block text-[11px] font-bold text-slate-700 mb-1">Withdraw Amount (USD • Min $<span class="live-min-wd">5</span>)</label>
+        <input type="number" id="withdrawAmountInput" min="5" step="0.5" value="10" oninput="updateWithdrawPreview()" class="form-input" />
+        <p class="text-[10px] text-[#dc2626] font-bold mt-1">Max withdrawable: $<span id="maxWithdrawDisplay">0.00</span> (Earned copy profits only)</p>
+      </div>
+
+      <div>
+        <label class="block text-[11px] font-bold text-slate-700 mb-1 flex justify-between items-center">
+          <span>USDT BEP20 Wallet Address</span>
+          <button type="button" onclick="pasteAddressIntoField('withdrawAddressInput','BEP20 address')"
+                  class="text-[10px] font-extrabold text-[#16a34a] bg-transparent border-0 cursor-pointer flex items-center gap-1">
+            <i class="fas fa-paste"></i><span>Paste</span>
+          </button>
+        </label>
+        <input type="text" id="withdrawAddressInput"
+               placeholder="Enter or paste your BEP20 address"
+               autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false"
+               class="form-input select-all" />
+        <p class="text-[10px] text-slate-500 mt-1">Withdrawals are strictly via USDT BEP20 (BSC). Long-press to paste if the button is blocked.</p>
+      </div>
+
+      <div class="p-3 rounded-xl bg-slate-50 border border-slate-200 text-xs space-y-1.5">
+        <div class="flex justify-between"><span class="text-slate-500">Requested Amount</span><span class="font-bold text-slate-900" id="wdReqDisplay">$10.00</span></div>
+        <div class="flex justify-between"><span class="text-slate-500">Withdrawal Charge (<span class="live-wd-fee">15</span>%)</span><span class="font-bold text-[#dc2626]" id="wdFeeDisplay">-$1.50</span></div>
+        <div class="flex justify-between pt-1.5 border-t border-slate-200"><span class="font-extrabold text-[#15803d]">You Receive</span><span class="font-black text-[#16a34a]" id="wdNetDisplay">$8.50</span></div>
+      </div>
+      <button type="button" onclick="confirmWithdraw()" class="red-btn w-full py-3 rounded-xl text-xs uppercase tracking-wider">Submit Withdrawal (0–3 Hours)</button>
+    </div>
+  </div>
+
+  <!-- FIREBASE MODULE -->
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.7.2/firebase-app.js";
+    import { getAuth, onAuthStateChanged, createUserWithEmailAndPassword, signInWithEmailAndPassword, signOut }
+      from "https://www.gstatic.com/firebasejs/10.7.2/firebase-auth.js";
+    import { getFirestore, doc, getDoc, setDoc, updateDoc, collection, addDoc, query, where, orderBy, limit, onSnapshot, serverTimestamp, getDocs }
+      from "https://www.gstatic.com/firebasejs/10.7.2/firebase-firestore.js";
+
+    const firebaseConfig = {
+      apiKey: "AIzaSyDnNWthjvjShYy5TS7Xde7oktFR0Bm0ZeY",
+      authDomain: "fx-go-fund.firebaseapp.com",
+      projectId: "fx-go-fund",
+      storageBucket: "fx-go-fund.firebasestorage.app",
+      messagingSenderId: "1033396531390",
+      appId: "1:1033396531390:web:b3ac413626b73fb182eeef",
+      measurementId: "G-YJDQXZP3SP"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const auth = getAuth(app);
+    const db = getFirestore(app);
+
+    window.firebaseAuth = auth;
+    window.firebaseDb = db;
+    window.firebaseFirestoreModule = { doc, getDoc, setDoc, updateDoc, collection, addDoc, query, where, orderBy, limit, onSnapshot, serverTimestamp, getDocs };
+    window.__firebaseCreateUser = createUserWithEmailAndPassword;
+    window.__firebaseSignIn = signInWithEmailAndPassword;
+    window.__firebaseSignOut = signOut;
+    window.__firebaseAuth = auth;
+
+    onAuthStateChanged(auth, async (user) => {
+      if (user) {
+        window.__applyFirebaseUser({
+          uid: user.uid,
+          name: user.email,
+          email: user.email,
+          country: "America",
+          id: user.uid.substring(0, 8).toUpperCase(),
+          joinedAt: Date.now(),
+          fromCacheOnly: true
+        });
+        const userRef = doc(db, "users", user.uid);
+        try {
+          const snap = await getDoc(userRef);
+          if (snap.exists()) {
+            const data = snap.data();
+            window.__applyFirebaseUser({
+              uid: user.uid,
+              name: data.name || user.email,
+              email: user.email,
+              country: data.country || "America",
+              id: data.memberId || user.uid.substring(0, 8).toUpperCase(),
+              joinedAt: data.joinedAt ? (data.joinedAt.toMillis ? data.joinedAt.toMillis() : new Date(data.joinedAt).getTime()) : Date.now()
+            });
+          } else {
+            await setDoc(userRef, {
+              name: user.email,
+              email: user.email,
+              country: "America",
+              memberId: user.uid.substring(0, 8).toUpperCase(),
+              joinedAt: serverTimestamp(),
+              balance: 0,
+              totalDeposited: 0,
+              totalEarned: 0,
+              referralBonus: 0,
+              activeVipId: null,
+              lastYieldClaimDate: null,
+              ratedTodayIds: [],
+              lastTaskResetDate: new Date().toISOString().slice(0, 10),
+              transactions: []
+            });
+            window.__applyFirebaseUser({
+              uid: user.uid,
+              name: user.email,
+              email: user.email,
+              country: "America",
+              id: user.uid.substring(0, 8).toUpperCase(),
+              joinedAt: Date.now()
+            });
+          }
+        } catch (e) { console.warn("Profile hydrate failed", e); }
+      } else {
+        document.getElementById("authScreen")?.classList.remove("hidden");
+        document.getElementById("mainApp")?.classList.add("hidden");
+        document.body.classList.remove("app-active");
+        window.__clearFirebaseUser();
+      }
+    });
+  </script>
+
+  <!-- APPLICATION LOGIC -->
+  <script>
+    const DEFAULT_CONFIG = {
+      globalDailyPercent: 19,
+      referralL1: 5,
+      referralL2: 2,
+      referralL3: 1,
+      withdrawalFeePercent: 15,
+      minWithdrawal: 5,
+      minActivation: 25,
+      minReferralTransfer: 15,
+      maxDailyTasks: 3,
+      maxRatingsPerVideo: 1,
+      chatOpen: true,
+      maintenanceMode: false,
+      maintenanceMessage: "We are performing scheduled liquidity server maintenance. Please check back shortly.",
+      announcement: "",
+      announcementImage: "",
+      certificateUrl: "",
+      wallets: [],
+      suspendedUsers: [],
+      blockedChatUsers: []
+    };
+    let CONFIG = { ...DEFAULT_CONFIG };
+
+    const COUNTRIES = ["America","United States","United Kingdom","Canada","South Africa","Nigeria","Kenya","Botswana","Zambia","Ghana"];
+
+    // VIP Copy Tiers: $25, $50, $100, $300, $1,000, $5,000 — split across 3 daily copy trades
+    const FALLBACK_VIP_LEVELS = [
+      { id: 1, name: "VIP 1 Starter", price: 25,   dailyRate: 0.19, rewardPerSignal: Number(((25 * 0.19) / 3).toFixed(2)) },
+      { id: 2, name: "VIP 2 Builder", price: 50,   dailyRate: 0.19, rewardPerSignal: Number(((50 * 0.19) / 3).toFixed(2)) },
+      { id: 3, name: "VIP 3 Pro",     price: 100,  dailyRate: 0.19, rewardPerSignal: Number(((100 * 0.19) / 3).toFixed(2)) },
+      { id: 4, name: "VIP 4 Gold",    price: 300,  dailyRate: 0.19, rewardPerSignal: Number(((300 * 0.19) / 3).toFixed(2)) },
+      { id: 5, name: "VIP 5 Diamond", price: 1000, dailyRate: 0.19, rewardPerSignal: Number(((1000 * 0.19) / 3).toFixed(2)) },
+      { id: 6, name: "VIP 6 Crown",   price: 5000, dailyRate: 0.19, rewardPerSignal: Number(((5000 * 0.19) / 3).toFixed(2)) }
+    ];
+    let VIP_LEVELS = FALLBACK_VIP_LEVELS.slice();
+    let CUSTOM_SIGNALS = [];
+    let CHAT_GROUPS = [];
+
+    // 5 Verified Working TradingView Signal Terminals (Everyday)
+    const EMBEDDED_FOREX_SIGNALS = [
+      {
+        id: 1,
+        pair: "Gold Spot (XAU/USD)",
+        cat: "gold",
+        tvSymbol: "OANDA:XAUUSD",
+        dir: "BUY",
+        entry: "2684.50",
+        tp: "2712.00",
+        sl: "2671.00",
+        tf: "M15",
+        session: "EVERYDAY TERMINAL #1",
+        seed: 11
+      },
+      {
+        id: 2,
+        pair: "Bitcoin (BTC/USD)",
+        cat: "crypto",
+        tvSymbol: "BITSTAMP:BTCUSD",
+        dir: "BUY",
+        entry: "94250.0",
+        tp: "96800.0",
+        sl: "93100.0",
+        tf: "M15",
+        session: "EVERYDAY TERMINAL #2",
+        seed: 22
+      },
+      {
+        id: 3,
+        pair: "Euro / U.S. Dollar (EUR/USD)",
+        cat: "forex",
+        tvSymbol: "FX_IDC:EURUSD",
+        dir: "BUY",
+        entry: "1.0842",
+        tp: "1.0915",
+        sl: "1.0805",
+        tf: "M15",
+        session: "EVERYDAY TERMINAL #3",
+        seed: 33
+      },
+      {
+        id: 4,
+        pair: "Ethereum (ETH/USD)",
+        cat: "crypto",
+        tvSymbol: "BITSTAMP:ETHUSD",
+        dir: "SELL",
+        entry: "3340.0",
+        tp: "3215.0",
+        sl: "3405.0",
+        tf: "M15",
+        session: "EVERYDAY TERMINAL #4",
+        seed: 44
+      },
+      {
+        id: 5,
+        pair: "British Pound (GBP/USD)",
+        cat: "forex",
+        tvSymbol: "FX_IDC:GBPUSD",
+        dir: "BUY",
+        entry: "1.2715",
+        tp: "1.2800",
+        sl: "1.2670",
+        tf: "M15",
+        session: "EVERYDAY TERMINAL #5",
+        seed: 55
+      }
+    ];
+
+    const state = {
+      isLoggedIn: false,
+      firebaseUid: null,
+      user: { name: "James Santos", email: "", country: "America", id: "—", joinedAt: Date.now() },
+      balance: 0,
+      totalDeposited: 0,
+      totalEarned: 0,
+      referralBonus: 0,
+      activeVip: null,
+      lastYieldClaimDate: null,
+      ratedTodayIds: [],
+      lastTaskResetDate: null,
+      selectedSignalCategory: "all",
+      signalsVisibleLimit: 5,
+      selectedSignalId: null,
+      selectedStars: 0,
+      transactions: [],
+      selectedActivationPlanId: null,
+      isSuspended: false,
+      isChatBlocked: false,
+      currentChatGroupId: "main",
+      downlinersL1: [],
+      downlinersL2: [],
+      downlinersL3: []
+    };
+
+    let signalsDirty = true, _signalsCache = null, chatInitialized = false, chatMessages = [], _chatUnsub = null;
+    let _settingsBound = false, _vipBound = false, _tasksBound = false, _groupsBound = false;
+
+    function esc(s) {
+      return String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c]));
+    }
+    function setText(id, val) {
+      const el = document.getElementById(id);
+      if (el) el.textContent = val;
+    }
+
+    let toastTimer = null;
+    function showToast(message) {
+      const toast = document.getElementById("toast");
+      if (!toast) return;
+      toast.textContent = message;
+      toast.classList.add("show");
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => toast.classList.remove("show"), 2800);
+    }
+
+    function linkify(text) {
+      const safe = esc(String(text == null ? "" : text));
+      const urlRegex = /((?:https?:\/\/|www\.)[^\s<>"']+)/gi;
+      return safe.replace(urlRegex, (match) => {
+        let href = match;
+        if (!/^https?:\/\//i.test(href)) href = "https://" + href;
+        let trailing = "";
+        while (href.length > 10 && /[.,;:!?)\]}'"”’]$/.test(href)) {
+          trailing = href.slice(-1) + trailing;
+          href = href.slice(0, -1);
+        }
+        return `<a href="${href}" target="_blank" rel="noopener noreferrer nofollow">${esc(match.replace(/[.,;:!?)\]}'"”’]+$/, ""))}</a>${esc(trailing)}`;
+      });
+    }
+
+    async function copyToClipboard(text, successMsg = "Copied to clipboard!") {
+      const clean = String(text == null ? "" : text).trim();
+      if (!clean || clean === "Loading..." || clean === "—") {
+        showToast("Not available yet.");
+        return false;
+      }
+      try {
+        if (navigator.clipboard && window.isSecureContext) {
+          await navigator.clipboard.writeText(clean);
+          showToast("✅ " + successMsg);
+          return true;
+        }
+      } catch (_) {}
+      try {
+        const ta = document.createElement("textarea");
+        ta.value = clean;
+        ta.setAttribute("readonly", "");
+        ta.style.position = "fixed";
+        ta.style.top = "-9999px";
+        ta.style.left = "-9999px";
+        ta.style.opacity = "0";
+        document.body.appendChild(ta);
+        ta.focus();
+        ta.select();
+        ta.setSelectionRange(0, clean.length);
+        const ok = document.execCommand("copy");
+        document.body.removeChild(ta);
+        if (ok) {
+          showToast("✅ " + successMsg);
+          return true;
+        }
+      } catch (_) {}
+      showToast("Copy blocked — long-press the text and choose Copy.");
+      return false;
+    }
+
+    function copyDepositAddress(network) {
+      const id = network === "bep20" ? "depositWalletBep20" : "depositWalletTrc20";
+      const el = document.getElementById(id);
+      copyToClipboard(el ? el.textContent.trim() : "", (network === "bep20" ? "BEP20" : "TRC20") + " address copied!");
+    }
+
+    function selectElementText(el) {
+      if (!el) return;
+      try {
+        const range = document.createRange();
+        range.selectNodeContents(el);
+        const sel = window.getSelection();
+        sel.removeAllRanges();
+        sel.addRange(range);
+      } catch (_) {}
+    }
+
+    async function pasteAddressIntoField(inputId, successLabel) {
+      const input = document.getElementById(inputId);
+      if (!input) return;
+      try {
+        if (navigator.clipboard && window.isSecureContext) {
+          const text = await navigator.clipboard.readText();
+          if (text && text.trim()) {
+            input.value = text.trim();
+            showToast((successLabel || "Address") + " pasted.");
+            return;
+          }
+          showToast("Clipboard is empty.");
+          return;
+        }
+      } catch (_) {}
+      showToast("Long-press the field and choose Paste.");
+    }
+
+    function copyReferralCode() { copyToClipboard("FXG-" + state.user.id, "Referral code copied!"); }
+    function copyReferralLink() { const i = document.getElementById("referralLinkInput"); copyToClipboard(i ? i.value : "", "Referral link copied!"); }
+    function copyMemberId() { copyToClipboard("FXG-" + state.user.id, "Trader ID copied!"); }
+
+    function applyLiveConfigToUI() {
+      document.querySelectorAll(".live-daily-pct").forEach(el => el.textContent = CONFIG.globalDailyPercent);
+      document.querySelectorAll(".live-wd-fee").forEach(el => el.textContent = CONFIG.withdrawalFeePercent);
+      document.querySelectorAll(".live-min-wd").forEach(el => el.textContent = CONFIG.minWithdrawal);
+      document.querySelectorAll(".live-min-act").forEach(el => el.textContent = CONFIG.minActivation);
+      document.querySelectorAll(".live-min-ref").forEach(el => el.textContent = CONFIG.minReferralTransfer);
+      document.querySelectorAll(".live-max-tasks").forEach(el => el.textContent = CONFIG.maxDailyTasks);
+      document.querySelectorAll(".live-ref-l1").forEach(el => el.textContent = CONFIG.referralL1);
+      document.querySelectorAll(".live-ref-l2").forEach(el => el.textContent = CONFIG.referralL2);
+      document.querySelectorAll(".live-ref-l3").forEach(el => el.textContent = CONFIG.referralL3);
+      const wdInput = document.getElementById("withdrawAmountInput");
+      if (wdInput) wdInput.min = CONFIG.minWithdrawal;
+      updateChatSendability();
+    }
+
+    // ===== FALLBACK INTERACTIVE CANDLESTICK CHART SVG =====
+    function buildCandlestickSVG(seed, dir, detailed = false) {
+      const isBuy = dir === "BUY";
+      const count = detailed ? 24 : 11;
+      const w = detailed ? 360 : 180;
+      const h = detailed ? 140 : 76;
+      const padX = detailed ? 14 : 10;
+      const step = (w - padX * 2) / count;
+      let price = 50;
+      const candles = [];
+      for (let i = 0; i < count; i++) {
+        const pseudo = Math.sin((seed + 1) * (i + 3) * 1.37);
+        const trend = isBuy ? 1.15 : -1.15;
+        const delta = pseudo * 8 + trend;
+        const open = price;
+        const close = Math.max(14, Math.min(86, open + delta));
+        const high = Math.min(94, Math.max(open, close) + Math.abs(Math.cos(seed + i)) * 7 + 2);
+        const low = Math.max(6, Math.min(open, close) - Math.abs(Math.sin(seed * 2 + i)) * 7 - 2);
+        candles.push({ open, close, high, low });
+        price = close;
+      }
+      const toY = (val) => h - (val / 100) * h;
+      let gridLines = "";
+      if (detailed) {
+        for (let g = 1; g <= 3; g++) {
+          const gy = (h / 4) * g;
+          gridLines += `<line x1="0" y1="${gy}" x2="${w}" y2="${gy}" stroke="rgba(15,23,42,0.08)" stroke-dasharray="3,3" />`;
+        }
+        const tpY = toY(isBuy ? 86 : 14);
+        const slY = toY(isBuy ? 16 : 84);
+        gridLines += `<line x1="0" y1="${tpY}" x2="${w}" y2="${tpY}" stroke="#16a34a" stroke-width="1.2" stroke-dasharray="4,3" />`;
+        gridLines += `<line x1="0" y1="${slY}" x2="${w}" y2="${slY}" stroke="#dc2626" stroke-width="1.2" stroke-dasharray="4,3" />`;
+      }
+      const candleSvg = candles.map((c, idx) => {
+        const bullish = c.close >= c.open;
+        const color = bullish ? "#16a34a" : "#dc2626";
+        const cx = padX + idx * step + step * 0.5;
+        const bodyW = Math.max(3.5, step * 0.56);
+        const yTop = toY(Math.max(c.open, c.close));
+        const yBot = toY(Math.min(c.open, c.close));
+        const bodyH = Math.max(2.5, yBot - yTop);
+        return `
+          <line x1="${cx.toFixed(1)}" y1="${toY(c.high).toFixed(1)}" x2="${cx.toFixed(1)}" y2="${toY(c.low).toFixed(1)}" stroke="${color}" stroke-width="${detailed ? 1.4 : 1.1}" />
+          <rect x="${(cx - bodyW / 2).toFixed(1)}" y="${yTop.toFixed(1)}" width="${bodyW.toFixed(1)}" height="${bodyH.toFixed(1)}" rx="1" fill="${color}" />
+        `;
+      }).join("");
+      return `<svg viewBox="0 0 ${w} ${h}" class="w-full h-full block" preserveAspectRatio="none" xmlns="http://www.w3.org/2000/svg">${gridLines}${candleSvg}</svg>`;
+    }
+
+    // ===== TRADINGVIEW WIDGET RENDERER WITH FALLBACK =====
+    function renderTradingViewWidget(containerId, symbol, interval = "15", seed = 15, dir = "BUY") {
+      const wrap = document.getElementById(containerId);
+      if (!wrap) return;
+      const widgetId = containerId + "_tv_inner_" + Math.random().toString(36).slice(2, 7);
+      wrap.innerHTML = `<div id="${widgetId}" class="w-full h-full"></div>`;
+
+      try {
+        if (window.TradingView && typeof window.TradingView.widget === "function") {
+          new window.TradingView.widget({
+            autosize: true,
+            symbol: symbol || "FX_IDC:EURUSD",
+            interval: interval || "15",
+            timezone: "Etc/UTC",
+            theme: "light",
+            style: "1",
+            locale: "en",
+            enable_publishing: false,
+            hide_top_toolbar: true,
+            hide_legend: false,
+            save_image: false,
+            container_id: widgetId
+          });
+          return;
+        }
+      } catch (err) {
+        console.warn("TradingView widget fallback triggered:", err);
+      }
+
+      wrap.innerHTML = `<div class="w-full h-full bg-white p-2 flex flex-col justify-between">
+        <div class="flex items-center justify-between text-[10px] font-bold text-slate-500">
+          <span>${esc(symbol)} • Live Feed</span>
+          <span class="text-[#16a34a]">● Active</span>
+        </div>
+        <div class="flex-1 my-1">${buildCandlestickSVG(seed, dir, true)}</div>
+      </div>`;
+    }
+
+    function getSignals() {
+      if (_signalsCache && !signalsDirty) return _signalsCache;
+      const source = CUSTOM_SIGNALS.length ? CUSTOM_SIGNALS : EMBEDDED_FOREX_SIGNALS;
+      _signalsCache = source.map((s, i) => ({
+        id: s.id || i + 1,
+        pair: s.pair || s.title || "Gold Spot (XAU/USD)",
+        cat: (s.cat || "gold").toLowerCase(),
+        tvSymbol: s.tvSymbol || "OANDA:XAUUSD",
+        dir: (s.dir || (i % 2 === 0 ? "BUY" : "SELL")).toUpperCase(),
+        entry: s.entry || "2684.50",
+        tp: s.tp || "2712.00",
+        sl: s.sl || "2671.00",
+        tf: s.tf || "M15",
+        session: s.session || "EVERYDAY FEED",
+        seed: s.seed || (i + 11)
+      }));
+      signalsDirty = false;
+      return _signalsCache;
+    }
+
+    // Signals are available EVERY DAY (7 days/week)
+    function isEverydaySignalsOpen() {
+      return true;
+    }
+
+    // Withdrawals allowed any day with clear 0-3 hour processing & 15% fee
+    function isWithdrawalWindowOpen() {
+      return true;
+    }
+
+    function updateScheduleBanners() {
+      setText("weekdayScheduleBanner",
+        `Signals are OPEN EVERY DAY (Mon–Sun). Execute up to ${CONFIG.maxDailyTasks} copy trades per day on our 3 live TradingView terminals.`);
+      setText("withdrawHoursBanner",
+        `Withdrawals open 24/7 • Processed in 0–3 hours • Minimum $${CONFIG.minWithdrawal}, ${CONFIG.withdrawalFeePercent}% fee.`);
+    }
+
+    function cacheKey() { return "fxg_cache_" + state.firebaseUid; }
+    function saveProfileCache() {
+      if (!state.firebaseUid) return;
+      try {
+        localStorage.setItem(cacheKey(), JSON.stringify({
+          name: state.user.name,
+          country: state.user.country,
+          id: state.user.id,
+          joinedAt: state.user.joinedAt,
+          balance: state.balance,
+          totalDeposited: state.totalDeposited,
+          totalEarned: state.totalEarned,
+          referralBonus: state.referralBonus,
+          activeVipId: state.activeVip ? state.activeVip.id : null,
+          lastYieldClaimDate: state.lastYieldClaimDate,
+          ratedTodayIds: state.ratedTodayIds,
+          lastTaskResetDate: state.lastTaskResetDate,
+          transactions: (state.transactions || []).slice(0, 40)
+        }));
+      } catch (e) {}
+    }
+
+    function loadProfileCache(uid) {
+      try {
+        const raw = localStorage.getItem("fxg_cache_" + uid);
+        return raw ? JSON.parse(raw) : null;
+      } catch (e) { return null; }
+    }
+
+    window.__applyFirebaseUser = function (fbUser) {
+      state.isLoggedIn = true;
+      state.firebaseUid = fbUser.uid || null;
+      state.user.name = fbUser.name;
+      state.user.email = fbUser.email;
+      state.user.country = fbUser.country || "America";
+      state.user.id = fbUser.id;
+      state.user.joinedAt = fbUser.joinedAt || Date.now();
+
+      document.getElementById("authScreen")?.classList.add("hidden");
+      document.getElementById("mainApp")?.classList.remove("hidden");
+      document.body.classList.add("app-active");
+
+      const cached = loadProfileCache(state.firebaseUid);
+      if (cached) {
+        state.balance = cached.balance || 0;
+        state.totalDeposited = cached.totalDeposited || 0;
+        state.totalEarned = cached.totalEarned || 0;
+        state.referralBonus = cached.referralBonus || 0;
+        state.activeVip = cached.activeVipId ? (VIP_LEVELS.find(v => v.id === cached.activeVipId) || null) : null;
+        state.lastYieldClaimDate = cached.lastYieldClaimDate || null;
+        state.ratedTodayIds = Array.isArray(cached.ratedTodayIds) ? cached.ratedTodayIds : [];
+        state.lastTaskResetDate = cached.lastTaskResetDate || null;
+        state.transactions = Array.isArray(cached.transactions) ? cached.transactions : [];
+        if (cached.name) state.user.name = cached.name;
+        if (cached.country) state.user.country = cached.country;
+        if (cached.id) state.user.id = cached.id;
+        if (cached.joinedAt) state.user.joinedAt = cached.joinedAt;
+      }
+      renderAll();
+
+      if (!fbUser.fromCacheOnly) {
+        loadUserProfileFromFirestore();
+        scheduleBackgroundInit();
+        loadDownliners();
+      }
+    };
+
+    window.__clearFirebaseUser = function () {
+      state.isLoggedIn = false;
+      state.firebaseUid = null;
+      state.balance = 0;
+      state.totalDeposited = 0;
+      state.totalEarned = 0;
+      state.referralBonus = 0;
+      state.activeVip = null;
+      state.transactions = [];
+      state.ratedTodayIds = [];
+      chatInitialized = false;
+      chatMessages = [];
+      signalsDirty = true;
+      state.downlinersL1 = [];
+      state.downlinersL2 = [];
+      state.downlinersL3 = [];
+      if (_chatUnsub) { try { _chatUnsub(); } catch (e) {} _chatUnsub = null; }
+      _settingsBound = false;
+      _vipBound = false;
+      _tasksBound = false;
+      _groupsBound = false;
+    };
+
+    async function loadUserProfileFromFirestore() {
+      if (!state.firebaseUid) return;
+      const { doc, getDoc } = window.firebaseFirestoreModule;
+      try {
+        const snap = await getDoc(doc(window.firebaseDb, "users", state.firebaseUid));
+        if (!snap.exists()) return;
+        const d = snap.data();
+        state.balance = d.balance || 0;
+        state.totalDeposited = d.totalDeposited || 0;
+        state.totalEarned = d.totalEarned || 0;
+        state.referralBonus = d.referralBonus ?? 0;
+        state.activeVip = d.activeVipId ? (VIP_LEVELS.find(v => v.id === d.activeVipId) || null) : null;
+        state.lastYieldClaimDate = d.lastYieldClaimDate || null;
+        state.ratedTodayIds = Array.isArray(d.ratedTodayIds) ? d.ratedTodayIds : [];
+        state.lastTaskResetDate = d.lastTaskResetDate || new Date().toISOString().slice(0, 10);
+        state.transactions = Array.isArray(d.transactions) ? d.transactions : [];
+        if (d.name) state.user.name = d.name;
+        if (d.country) state.user.country = d.country;
+        if (d.memberId) state.user.id = d.memberId;
+        if (d.joinedAt) state.user.joinedAt = d.joinedAt.toMillis ? d.joinedAt.toMillis() : new Date(d.joinedAt).getTime();
+        saveProfileCache();
+        renderAll();
+      } catch (e) { console.warn("Firestore profile load failed", e); }
+    }
+
+    async function loadDownliners() {
+      if (!state.user.id) return;
+      const { collection, query, where, getDocs } = window.firebaseFirestoreModule;
+      try {
+        const q1 = query(collection(window.firebaseDb, "users"), where("referredBy", "==", state.user.id));
+        const snap1 = await getDocs(q1);
+        const l1 = [];
+        snap1.forEach(d => l1.push({ id: d.id, ...d.data() }));
+        state.downlinersL1 = l1;
+
+        const l1Ids = l1.map(u => u.memberId).filter(Boolean);
+        let l2 = [];
+        if (l1Ids.length > 0) {
+          for (let i = 0; i < l1Ids.length; i += 10) {
+            const chunk = l1Ids.slice(i, i + 10);
+            const q2 = query(collection(window.firebaseDb, "users"), where("referredBy", "in", chunk));
+            const snap2 = await getDocs(q2);
+            snap2.forEach(d => l2.push({ id: d.id, ...d.data() }));
+          }
+        }
+        state.downlinersL2 = l2;
+
+        const l2Ids = l2.map(u => u.memberId).filter(Boolean);
+        let l3 = [];
+        if (l2Ids.length > 0) {
+          for (let i = 0; i < l2Ids.length; i += 10) {
+            const chunk = l2Ids.slice(i, i + 10);
+            const q3 = query(collection(window.firebaseDb, "users"), where("referredBy", "in", chunk));
+            const snap3 = await getDocs(q3);
+            snap3.forEach(d => l3.push({ id: d.id, ...d.data() }));
+          }
+        }
+        state.downlinersL3 = l3;
+        renderDownliners();
+      } catch (err) { console.warn("Failed to load downliners", err); }
+    }
+
+    let _persistTimer = null;
+    function persistUserProfile() {
+      if (!state.firebaseUid) return;
+      saveProfileCache();
+      clearTimeout(_persistTimer);
+      _persistTimer = setTimeout(async () => {
+        const { doc, setDoc, serverTimestamp } = window.firebaseFirestoreModule;
+        try {
+          await setDoc(doc(window.firebaseDb, "users", state.firebaseUid), {
+            name: state.user.name,
+            email: state.user.email,
+            country: state.user.country,
+            memberId: state.user.id,
+            joinedAt: new Date(state.user.joinedAt),
+            balance: state.balance,
+            totalDeposited: state.totalDeposited,
+            totalEarned: state.totalEarned,
+            referralBonus: state.referralBonus,
+            activeVipId: state.activeVip ? state.activeVip.id : null,
+            lastYieldClaimDate: state.lastYieldClaimDate,
+            ratedTodayIds: state.ratedTodayIds,
+            lastTaskResetDate: state.lastTaskResetDate,
+            transactions: (state.transactions || []).slice(0, 60),
+            updatedAt: serverTimestamp()
+          }, { merge: true });
+        } catch (e) {}
+      }, 700);
+    }
+
+    function scheduleBackgroundInit() {
+      const run = () => {
+        initSettingsListener();
+        initVipListener();
+        initTasksListener();
+        initGroupsListener();
+        seedLiveActivityStream();
+        scheduleLiveFeedTicks();
+      };
+      if ("requestIdleCallback" in window) requestIdleCallback(run, { timeout: 1200 });
+      else setTimeout(run, 250);
+    }
+
+    function initSettingsListener() {
+      if (_settingsBound) return;
+      _settingsBound = true;
+      window.firebaseFirestoreModule.onSnapshot(
+        window.firebaseFirestoreModule.doc(window.firebaseDb, "settings", "siteConfig"),
+        (snap) => {
+          const data = snap.exists() ? snap.data() : {};
+          CONFIG = { ...DEFAULT_CONFIG, ...data };
+          if (data.globalDailyPercent == null) CONFIG.globalDailyPercent = 19;
+          if (data.withdrawalFeePercent == null) CONFIG.withdrawalFeePercent = 15;
+          if (data.minWithdrawal == null) CONFIG.minWithdrawal = 5;
+          if (data.minActivation == null) CONFIG.minActivation = 25;
+          if (data.maxDailyTasks == null) CONFIG.maxDailyTasks = 3;
+          if (data.referralL1 == null) CONFIG.referralL1 = 5;
+          if (data.referralL2 == null) CONFIG.referralL2 = 2;
+          if (data.referralL3 == null) CONFIG.referralL3 = 1;
+
+          const annBox = document.getElementById("globalAnnouncement");
+          const annText = document.getElementById("announcementText");
+          const annImg = document.getElementById("announcementImage");
+          if (annBox && annText && annImg) {
+            if (CONFIG.announcement || CONFIG.announcementImage) {
+              annBox.classList.remove("hidden");
+              if (CONFIG.announcement) { annText.textContent = CONFIG.announcement; annText.classList.remove("hidden"); }
+              else annText.classList.add("hidden");
+              if (CONFIG.announcementImage) { annImg.src = CONFIG.announcementImage; annImg.classList.remove("hidden"); }
+              else annImg.classList.add("hidden");
+            } else annBox.classList.add("hidden");
+          }
+
+          const elBep = document.getElementById("depositWalletBep20");
+          const elTrc = document.getElementById("depositWalletTrc20");
+          if (elBep && elTrc && Array.isArray(CONFIG.wallets)) {
+            const bep = CONFIG.wallets.find(w => (w.name || "").toLowerCase().includes("bep20") && w.active !== false);
+            const trc = CONFIG.wallets.find(w => (w.name || "").toLowerCase().includes("trc20") && w.active !== false);
+            if (bep && bep.address) elBep.textContent = bep.address;
+            if (trc && trc.address) elTrc.textContent = trc.address;
+          }
+
+          const certImg = document.getElementById("platformCertificateImg");
+          const certPlaceholder = document.getElementById("certificatePlaceholder");
+          if (certImg && certPlaceholder) {
+            if (CONFIG.certificateUrl) {
+              certImg.src = CONFIG.certificateUrl;
+              certImg.classList.remove("hidden");
+              certPlaceholder.classList.add("hidden");
+            } else {
+              certImg.classList.add("hidden");
+              certPlaceholder.classList.remove("hidden");
+            }
+          }
+
+          const maintOverlay = document.getElementById("maintenanceOverlay");
+          if (maintOverlay) {
+            if (CONFIG.maintenanceMode) {
+              maintOverlay.classList.remove("hidden");
+              document.getElementById("maintenanceMessageText").textContent = CONFIG.maintenanceMessage || DEFAULT_CONFIG.maintenanceMessage;
+            } else maintOverlay.classList.add("hidden");
+          }
+
+          if (Array.isArray(CONFIG.suspendedUsers) && CONFIG.suspendedUsers.includes(state.firebaseUid)) {
+            state.isSuspended = true;
+            document.getElementById("suspensionOverlay")?.classList.remove("hidden");
+          } else {
+            state.isSuspended = false;
+            document.getElementById("suspensionOverlay")?.classList.add("hidden");
+          }
+
+          if (Array.isArray(CONFIG.blockedChatUsers) && CONFIG.blockedChatUsers.includes(state.firebaseUid)) {
+            state.isChatBlocked = true;
+            document.getElementById("chatBlockedBanner")?.classList.remove("hidden");
+          } else {
+            state.isChatBlocked = false;
+            document.getElementById("chatBlockedBanner")?.classList.add("hidden");
+          }
+
+          const pill = document.getElementById("chatStatusPill");
+          if (pill) {
+            const closed = CONFIG.chatOpen === false;
+            pill.textContent = closed ? "Closed" : "Open";
+            pill.className = closed
+              ? "px-2.5 py-1 rounded-full text-[10px] font-extrabold bg-red-50 text-[#dc2626] border border-red-200"
+              : "px-2.5 py-1 rounded-full text-[10px] font-extrabold bg-green-50 text-[#16a34a] border border-green-200";
+          }
+
+          applyLiveConfigToUI();
+          renderVipCards();
+          renderSignals();
+          renderDashboard();
+        }
+      );
+    }
+
+    function initVipListener() {
+      if (_vipBound) return;
+      _vipBound = true;
+      window.firebaseFirestoreModule.onSnapshot(
+        window.firebaseFirestoreModule.doc(window.firebaseDb, "settings", "vipLevels"),
+        (snap) => {
+          if (snap.exists() && Array.isArray(snap.data().packages) && snap.data().packages.length) {
+            VIP_LEVELS = snap.data().packages.map(pkg => ({
+              ...pkg,
+              rewardPerSignal: pkg.rewardPerSignal || Number(((pkg.price * (CONFIG.globalDailyPercent / 100)) / CONFIG.maxDailyTasks).toFixed(2))
+            }));
+          } else {
+            VIP_LEVELS = FALLBACK_VIP_LEVELS.slice();
+          }
+          if (state.activeVip) state.activeVip = VIP_LEVELS.find(v => v.id === state.activeVip.id) || state.activeVip;
+          renderVipCards();
+          renderActivationPlans();
+          renderDashboard();
+        }
+      );
+    }
+
+    function initTasksListener() {
+      if (_tasksBound) return;
+      _tasksBound = true;
+      window.firebaseFirestoreModule.onSnapshot(
+        window.firebaseFirestoreModule.doc(window.firebaseDb, "settings", "forexSignals"),
+        (snap) => {
+          CUSTOM_SIGNALS = (snap.exists() && Array.isArray(snap.data().signals)) ? snap.data().signals : [];
+          signalsDirty = true;
+          _signalsCache = null;
+          renderSignals();
+        }
+      );
+    }
+
+    function initGroupsListener() {
+      if (_groupsBound) return;
+      _groupsBound = true;
+      window.firebaseFirestoreModule.onSnapshot(
+        window.firebaseFirestoreModule.collection(window.firebaseDb, "chat_groups"),
+        (snap) => {
+          CHAT_GROUPS = [];
+          snap.forEach(d => CHAT_GROUPS.push({ id: d.id, ...d.data() }));
+          renderChatGroupTabs();
+          renderChat();
+          updateChatSendability();
+        }
+      );
+    }
+
+    function switchAuthMode(mode) {
+      const isRegister = mode === "register";
+      const signInBtn = document.getElementById("authTabSignIn");
+      const signUpBtn = document.getElementById("authTabSignUp");
+      const regFields = document.getElementById("registerFields");
+      const submitBtn = document.getElementById("authSubmitBtn");
+      if (signInBtn) signInBtn.className = !isRegister ? "py-2 rounded-lg text-xs font-extrabold uppercase bg-white text-[#16a34a] shadow-sm cursor-pointer border-0" : "py-2 rounded-lg text-xs font-extrabold uppercase text-[#dc2626] cursor-pointer border-0 bg-transparent";
+      if (signUpBtn) signUpBtn.className = isRegister ? "py-2 rounded-lg text-xs font-extrabold uppercase bg-white text-[#16a34a] shadow-sm cursor-pointer border-0" : "py-2 rounded-lg text-xs font-extrabold uppercase text-[#dc2626] cursor-pointer border-0 bg-transparent";
+      if (regFields) regFields.classList.toggle("hidden", !isRegister);
+      if (submitBtn) submitBtn.textContent = isRegister ? "Create Trading Account" : "Sign In";
+    }
+
+    document.addEventListener("DOMContentLoaded", () => {
+      const sel = document.getElementById("regCountry");
+      if (sel && !sel.options.length) {
+        sel.innerHTML = COUNTRIES.map(c => `<option value="${c}">${c}</option>`).join("");
+        sel.value = "America";
+      }
+      const urlParams = new URLSearchParams(window.location.search);
+      const refFromUrl = urlParams.get("ref");
+      if (refFromUrl) {
+        const refInput = document.getElementById("regRef");
+        if (refInput) {
+          refInput.value = refFromUrl;
+          switchAuthMode("register");
+        }
+      }
+      renderSignals();
+      renderVipCards();
+    });
+
+    async function handleAuthSubmit(e) {
+      e.preventDefault();
+      const email = (document.getElementById("authEmail")?.value || "").trim();
+      const password = document.getElementById("authPassword")?.value || "";
+      const regFields = document.getElementById("registerFields");
+      const isRegister = regFields && !regFields.classList.contains("hidden");
+      if (!email || !password) return showToast("Please enter email and password.");
+      const btn = document.getElementById("authSubmitBtn");
+      const original = btn.textContent;
+      btn.disabled = true;
+      btn.textContent = isRegister ? "Creating..." : "Signing in...";
+      try {
+        if (isRegister) {
+          const name = (document.getElementById("regName")?.value || "").trim();
+          const country = document.getElementById("regCountry")?.value || "";
+          let referredBy = (document.getElementById("regRef")?.value || "").trim().toUpperCase();
+          if (referredBy.startsWith("FXG-")) referredBy = referredBy.substring(4);
+          if (!referredBy) referredBy = null;
+          if (!name || !country) throw { code: "custom", message: "Please enter your full name and select a country." };
+          const cred = await window.__firebaseCreateUser(window.__firebaseAuth, email, password);
+          const user = cred.user;
+          const { doc, setDoc, serverTimestamp } = window.firebaseFirestoreModule;
+          await setDoc(doc(window.firebaseDb, "users", user.uid), {
+            name,
+            email,
+            country,
+            referredBy,
+            memberId: user.uid.substring(0, 8).toUpperCase(),
+            joinedAt: serverTimestamp(),
+            balance: 0,
+            totalDeposited: 0,
+            totalEarned: 0,
+            referralBonus: 0,
+            activeVipId: null,
+            lastYieldClaimDate: null,
+            ratedTodayIds: [],
+            lastTaskResetDate: new Date().toISOString().slice(0, 10),
+            transactions: []
+          });
+          showToast("Account created! Activate a VIP tier to unlock daily copy signals.");
+        } else {
+          await window.__firebaseSignIn(window.__firebaseAuth, email, password);
+          showToast("Welcome back to FX-GOFUND.");
+        }
+      } catch (error) {
+        const code = error.code || "";
+        let msg = error.message || "Authentication failed.";
+        if (code === "auth/email-already-in-use") msg = "That email is already registered.";
+        else if (code === "auth/weak-password") msg = "Password must be at least 6 characters.";
+        else if (code === "auth/invalid-email") msg = "Invalid email address.";
+        else if (code === "auth/user-not-found" || code === "auth/wrong-password" || code === "auth/invalid-credential") msg = "Incorrect email or password.";
+        showToast(msg);
+      } finally {
+        btn.disabled = false;
+        btn.textContent = original;
+      }
+    }
+
+    async function logout() {
+      togglePortalDrawer(false);
+      try {
+        await window.__firebaseSignOut(window.__firebaseAuth);
+        showToast("Logged out.");
+      } catch (e) { showToast("Could not log out."); }
+    }
+
+    function togglePortalDrawer(forceState) {
+      const drawer = document.getElementById("portalDrawer");
+      const backdrop = document.getElementById("portalBackdrop");
+      if (!drawer || !backdrop) return;
+      const shouldOpen = typeof forceState === "boolean" ? forceState : !drawer.classList.contains("open");
+      drawer.classList.toggle("open", shouldOpen);
+      backdrop.classList.toggle("open", shouldOpen);
+    }
+
+    function setActivePortalLink(key) {
+      document.querySelectorAll(".portal-link").forEach(el => el.classList.remove("active"));
+      document.getElementById("pLink-" + key)?.classList.add("active");
+    }
+
+    function navigatePortal(key) {
+      togglePortalDrawer(false);
+      if (key === "activate") { switchTab("home"); openActivationModal(); return; }
+      if (key === "withdraw") { switchTab("home"); openWithdrawModal(); return; }
+      if (key === "vip") {
+        switchTab("home");
+        setTimeout(() => document.getElementById("vipUnlockList")?.scrollIntoView({ behavior: "smooth" }), 60);
+        return;
+      }
+      switchTab(key);
+    }
+
+    function switchTab(tabName) {
+      document.querySelectorAll(".tab-content").forEach(el => el.classList.remove("active"));
+      document.getElementById("tab-" + tabName)?.classList.add("active");
+      document.querySelectorAll(".gb-tab").forEach(btn => btn.classList.remove("active"));
+      document.getElementById("nav-" + tabName)?.classList.add("active");
+      setActivePortalLink(tabName);
+      if (tabName === "signals") { signalsDirty = true; renderSignals(); }
+      if (tabName === "chat") { ensureChatInitialized(); updateChatSendability(); }
+      if (tabName === "team") { loadDownliners(); }
+      if (tabName === "support") loadMyTickets();
+      window.scrollTo({ top: 0, behavior: "auto" });
+    }
+
+    function renderAll() {
+      applyLiveConfigToUI();
+      renderDashboard();
+      renderProfile();
+      renderHistory();
+      renderSignals();
+      renderVipCards();
+      renderDownliners();
+      updateScheduleBanners();
+    }
+
+    function renderDashboard() {
+      const initial = (state.user.name || "F").charAt(0).toUpperCase();
+      const daysActive = Math.max(1, Math.floor((Date.now() - state.user.joinedAt) / 86400000) + 1);
+      const year = Math.ceil(daysActive / 365);
+      const today = new Date().toISOString().slice(0, 10);
+      const signalsToday = state.lastTaskResetDate === today ? state.ratedTodayIds.length : 0;
+
+      setText("headerAvatarBtn", initial);
+      setText("drawerAvatarLetter", initial);
+      setText("drawerUserName", state.user.name);
+      setText("drawerUserId", "ID: FXG-" + state.user.id);
+      setText("mainBalanceDisplay", "$" + state.balance.toFixed(2));
+      setText("totalDepositedDisplay", "$" + state.totalDeposited.toFixed(2));
+      setText("totalEarnedDisplay", "$" + state.totalEarned.toFixed(2));
+      setText("dashReferralWallet", "$" + state.referralBonus.toFixed(2));
+      setText("referralBonusBalanceText", "$" + state.referralBonus.toFixed(2));
+      setText("activePlanBadge", state.activeVip ? state.activeVip.name : "Not Activated");
+      setText("daysOnPlatformText", `Day ${daysActive} of ${year}/365`);
+      setText("dashTasksCounter", signalsToday + " / " + CONFIG.maxDailyTasks);
+      setText("signalLimitBadge", signalsToday + " / " + CONFIG.maxDailyTasks + " Copied");
+      setText("referralCodeText", "FXG-" + state.user.id);
+
+      const withdrawable = Math.max(0, state.balance - state.totalDeposited);
+      setText("withdrawableDisplay", "Withdrawable: $" + withdrawable.toFixed(2) + " (Earned only)");
+      const refInput = document.getElementById("referralLinkInput");
+      if (refInput) refInput.value = `${window.location.origin + window.location.pathname}?ref=FXG-${state.user.id}`;
+    }
+
+    function renderProfile() {
+      const initial = (state.user.name || "F").charAt(0).toUpperCase();
+      const dateObj = new Date(state.user.joinedAt);
+      const joinedFormatted = dateObj.toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
+      setText("profileAvatarLetter", initial);
+      setText("profileNameText", state.user.name);
+      setText("profileHandleText", "@" + (state.user.name || "trader").split(" ")[0].toLowerCase());
+      setText("profileMemberIdText", "FXG-" + state.user.id);
+
+      const isVip = !!state.activeVip;
+      const hasDeposited = state.totalDeposited > 0;
+      let rankText = "Level 0";
+      let levelText = "No Deposit";
+      if (isVip) { rankText = state.activeVip.name; levelText = "Active Copy Trader"; }
+      else if (hasDeposited) { rankText = "VIP 0"; levelText = "Pending Activation"; }
+
+      setText("profileRankText", rankText);
+      setText("profileRankLevelText", levelText);
+      setText("profileJoinedText", joinedFormatted);
+      setText("acctCountry", state.user.country || "America");
+      setText("acctMemberSince", dateObj.toISOString().slice(0, 10).replace(/-/g, "/"));
+      setText("acctActivePlan", state.activeVip ? state.activeVip.name + " $" + state.activeVip.price : "None");
+      setText("acctDepositStatus", state.activeVip ? "Approved" : "None");
+      setText("acctTotalEarned", "$" + state.totalEarned.toFixed(2));
+
+      const withdrawals = (state.transactions || []).filter(tx => tx.label && tx.label.includes("Withdrawal"));
+      const totalWithdrawn = withdrawals.reduce((sum, tx) => {
+        const m = String(tx.amount || "").match(/\$([\d.]+)/);
+        return sum + (m ? parseFloat(m[1]) : 0);
+      }, 0);
+      setText("acctTotalWithdrawn", "$" + totalWithdrawn.toFixed(2));
+      setText("acctAccountId", state.firebaseUid || "—");
+    }
+
+    function renderHistory() {
+      const box = document.getElementById("withdrawalHistoryList");
+      if (!box) return;
+      const list = (state.transactions || []).filter(tx => tx.label && tx.label.includes("Withdrawal"));
+      setText("historyCountBadge", list.length);
+      if (!list.length) {
+        box.innerHTML = `<div class="text-slate-500 text-[11px] text-center py-4">No withdrawals yet.</div>`;
+        return;
+      }
+      box.innerHTML = list.map(tx => `
+        <div class="p-3 rounded-xl bg-slate-50 border border-slate-200 flex justify-between items-center">
+          <div>
+            <div class="text-xs font-bold text-slate-900">${esc(tx.label)}</div>
+            <div class="text-[10px] text-slate-500 mt-0.5">${new Date(tx.date).toLocaleString()}</div>
+            ${tx.address ? `<div class="text-[9px] text-[#16a34a] font-mono mt-1 break-all select-all">${esc(tx.address)}</div>` : ""}
+          </div>
+          <span class="text-xs font-black ${tx.status === "Approved" ? "text-[#16a34a]" : tx.status === "Rejected" ? "text-[#dc2626]" : "text-amber-600"}">${esc(tx.amount || "")}</span>
+        </div>
+      `).join("");
+    }
+
+    function renderVipCards() {
+      const box = document.getElementById("vipCardsContainer");
+      if (!box) return;
+      if (!VIP_LEVELS.length) {
+        box.innerHTML = `<p class="text-xs text-slate-500">No packages available.</p>`;
+        return;
+      }
+      box.innerHTML = VIP_LEVELS.map(v => {
+        const isActivated = state.activeVip && state.activeVip.id === v.id;
+        const hasDeposited = state.totalDeposited > 0 || state.activeVip;
+        const btnText = isActivated ? "ACTIVE" : (hasDeposited ? "UPGRADE" : "ACTIVATE");
+        const btnClass = isActivated ? "bg-green-50 text-[#15803d] border border-green-300" : "green-btn text-white";
+        const dailyReturn = (v.price * (CONFIG.globalDailyPercent / 100)).toFixed(2);
+        const perTrade = Number(v.rewardPerSignal || ((v.price * (CONFIG.globalDailyPercent / 100)) / CONFIG.maxDailyTasks)).toFixed(2);
+        return `
+        <div class="p-4 rounded-xl bg-slate-50 border border-slate-200 flex justify-between items-center gap-2">
+          <div>
+            <div class="text-slate-900 font-black text-sm">${esc(v.name)} <span class="text-[#dc2626] font-extrabold">• $${v.price}</span></div>
+            <div class="text-[#16a34a] text-xs font-bold mt-1">${CONFIG.globalDailyPercent}% Daily Return: $${dailyReturn}/day</div>
+            <div class="text-slate-500 text-[10px] mt-1">${CONFIG.maxDailyTasks} Copy Signals/Day • +$${perTrade} per executed trade</div>
+          </div>
+          <button type="button" onclick="openActivationModal(${v.id})" class="px-4 py-2 rounded-lg ${btnClass} text-[11px] font-black uppercase whitespace-nowrap cursor-pointer">${btnText}</button>
+        </div>`;
+      }).join("");
+    }
+
+    function renderDownliners() {
+      const l1El = document.getElementById("l1Count");
+      const l2El = document.getElementById("l2Count");
+      const l3El = document.getElementById("l3Count");
+      const totalEl = document.getElementById("totalDownlineCount");
+      const box = document.getElementById("downlinerList");
+      if (l1El) l1El.textContent = `${state.downlinersL1.length} Members`;
+      if (l2El) l2El.textContent = `${state.downlinersL2.length} Members`;
+      if (l3El) l3El.textContent = `${state.downlinersL3.length} Members`;
+      const total = state.downlinersL1.length + state.downlinersL2.length + state.downlinersL3.length;
+      if (totalEl) totalEl.textContent = total;
+      if (!box) return;
+      if (total === 0) {
+        box.innerHTML = `<div class="text-center py-4 text-xs text-slate-500">You have no downliners yet. Share your referral link to start building your team.</div>`;
+        return;
+      }
+      const all = [
+        ...state.downlinersL1.map(u => ({ ...u, level: 1 })),
+        ...state.downlinersL2.map(u => ({ ...u, level: 2 })),
+        ...state.downlinersL3.map(u => ({ ...u, level: 3 }))
+      ];
+      box.innerHTML = all.map(u => `
+        <div class="p-2.5 rounded-lg bg-slate-50 border border-slate-200 flex items-center justify-between text-xs">
+          <div class="min-w-0 flex-1">
+            <div class="font-bold text-slate-900 truncate">${esc(u.name || u.email || "Trader")}</div>
+            <div class="text-[10px] text-slate-500 mt-0.5">${esc(u.country || "—")} • ${u.activeVipId ? "VIP Copy Active" : "Unactivated"}</div>
+          </div>
+          <span class="text-[10px] font-black px-2 py-0.5 rounded-full bg-green-100 text-[#15803d] border border-green-300">L${u.level}</span>
+        </div>
+      `).join("");
+    }
+
+    function renderSignals() {
+      const activeBox = document.getElementById("activeSignalsGrid");
+      const copiedBox = document.getElementById("copiedSignalsGrid");
+      const availLabel = document.getElementById("availableSignalsCountLabel");
+      const copiedLabel = document.getElementById("copiedCountLabel");
+      if (!activeBox || !copiedBox) return;
+
+      const signals = getSignals();
+      const today = new Date().toISOString().slice(0, 10);
+      const todayCopiedIds = state.lastTaskResetDate === today ? state.ratedTodayIds : [];
+      const filtered = state.selectedSignalCategory === "all" ? signals : signals.filter(s => s.cat === state.selectedSignalCategory);
+      const copied = filtered.filter(s => todayCopiedIds.includes(s.id));
+      const available = filtered.filter(s => !todayCopiedIds.includes(s.id));
+
+      if (availLabel) availLabel.textContent = available.length + " Available";
+      if (copiedLabel) copiedLabel.textContent = copied.length + " Copied";
+
+      const visible = available.slice(0, state.signalsVisibleLimit);
+      if (visible.length === 0) {
+        activeBox.innerHTML = `<div class="text-slate-500 text-[11px] py-4 text-center">No active terminal signals in this filter.</div>`;
+      } else {
+        activeBox.innerHTML = visible.map(s => signalTerminalCardHTML(s, false)).join("");
+        visible.forEach(s => {
+          const intervalMap = { M5: "5", M15: "15", M30: "30", H1: "60", H4: "240" };
+          const tvInt = intervalMap[s.tf] || "15";
+          renderTradingViewWidget(`terminalTvBox_${s.id}`, s.tvSymbol, tvInt, s.seed, s.dir);
+        });
+      }
+
+      const loadMoreBtn = document.getElementById("loadMoreSignalsBtn");
+      if (loadMoreBtn) loadMoreBtn.style.display = available.length > state.signalsVisibleLimit ? "inline-block" : "none";
+
+      if (copied.length === 0) {
+        copiedBox.innerHTML = `<div class="text-slate-500 text-[11px] py-2">No copy trades executed yet today.</div>`;
+      } else {
+        copiedBox.innerHTML = copied.map(s => signalTerminalCardHTML(s, true)).join("");
+      }
+      updateScheduleBanners();
+    }
+
+    function signalTerminalCardHTML(s, isCopied = false) {
+      const isBuy = s.dir === "BUY";
+      const badgeCls = isBuy
+        ? "bg-green-100 text-[#15803d] border border-green-300"
+        : "bg-red-100 text-[#b91c1c] border border-red-300";
+      const perTrade = state.activeVip
+        ? Number(state.activeVip.rewardPerSignal || ((state.activeVip.price * (CONFIG.globalDailyPercent / 100)) / CONFIG.maxDailyTasks)).toFixed(2)
+        : "1.58";
+
+      return `
+        <div class="rounded-2xl border border-slate-200 bg-white p-3.5 shadow-sm space-y-2.5">
+          <div class="flex items-center justify-between gap-2">
+            <div class="flex items-center gap-2 min-w-0">
+              <span class="px-2.5 py-0.5 rounded-full text-[10px] font-black uppercase ${badgeCls}">${esc(s.dir)}</span>
+              <div class="truncate">
+                <span class="text-sm font-black text-slate-900">${esc(s.pair)}</span>
+                <span class="text-[10px] font-bold text-slate-500 ml-1.5">${esc(s.tvSymbol)}</span>
+              </div>
+            </div>
+            ${isCopied
+              ? `<span class="px-2.5 py-0.5 rounded-full text-[10px] font-black bg-red-100 text-[#dc2626] border border-red-200">COPIED TODAY</span>`
+              : `<span class="px-2.5 py-0.5 rounded-full text-[10px] font-black bg-green-100 text-[#15803d] border border-green-200">+$${perTrade}</span>`
+            }
+          </div>
+
+          <div class="flex items-center justify-between text-[10px] font-bold text-slate-500 px-0.5">
+            <span><i class="fas fa-calendar-check text-[#16a34a] mr-1"></i>${esc(s.session)} • ${esc(s.tf)}</span>
+            <span class="text-[#16a34a] flex items-center gap-1"><span class="w-1.5 h-1.5 rounded-full bg-[#16a34a] live-dot"></span> LIVE TRADINGVIEW</span>
+          </div>
+
+          <div id="terminalTvBox_${s.id}" class="w-full h-48 rounded-xl overflow-hidden border border-slate-200 bg-slate-50 relative">
+            ${!isCopied ? "" : buildCandlestickSVG(s.seed, s.dir, true)}
+          </div>
+
+          <div class="grid grid-cols-3 gap-1.5 text-center">
+            <div class="p-1.5 rounded-lg bg-slate-50 border border-slate-200">
+              <div class="text-[9px] text-slate-500 font-bold uppercase">Entry</div>
+              <div class="text-[11px] font-mono font-black text-slate-900">${esc(s.entry)}</div>
+            </div>
+            <div class="p-1.5 rounded-lg bg-green-50 border border-green-200">
+              <div class="text-[9px] text-[#15803d] font-bold uppercase">Take Profit</div>
+              <div class="text-[11px] font-mono font-black text-[#16a34a]">${esc(s.tp)}</div>
+            </div>
+            <div class="p-1.5 rounded-lg bg-red-50 border border-red-200">
+              <div class="text-[9px] text-[#b91c1c] font-bold uppercase">Stop Loss</div>
+              <div class="text-[11px] font-mono font-black text-[#dc2626]">${esc(s.sl)}</div>
+            </div>
+          </div>
+
+          <button type="button" onclick="openSignalModal(${s.id})" class="${isCopied ? "red-btn" : "green-btn"} w-full py-2.5 rounded-xl text-xs uppercase tracking-wider flex items-center justify-center gap-2">
+            <i class="fas ${isCopied ? "fa-check-circle" : "fa-copy"}"></i>
+            <span>${isCopied ? "Executed Today — View Terminal" : `Copy Trade ${esc(s.pair)} (+$${perTrade})`}</span>
+          </button>
+        </div>`;
+    }
+
+    function setSignalCategory(cat) {
+      state.selectedSignalCategory = cat;
+      document.querySelectorAll("#signalCategoryChips [data-cat]").forEach(btn => {
+        const isActive = btn.dataset.cat === cat;
+        btn.className = isActive
+          ? "px-2.5 py-1 rounded-full text-[10px] font-extrabold uppercase bg-[#16a34a] text-white cursor-pointer border-0"
+          : "px-2.5 py-1 rounded-full text-[10px] font-extrabold uppercase bg-slate-100 text-slate-700 cursor-pointer border border-slate-200";
+      });
+      state.signalsVisibleLimit = 24;
+      renderSignals();
+    }
+
+    function loadMoreSignals() {
+      state.signalsVisibleLimit += 24;
+      renderSignals();
+    }
+
+    // ===== SIGNAL EXECUTION MODAL WITH TRADINGVIEW LIVE CHART & COPY TRADE BUTTON =====
+    function openSignalModal(signalId) {
+      const signals = getSignals();
+      const signal = signals.find(s => s.id === signalId);
+      if (!signal) return showToast("Signal not found.");
+      if (!state.activeVip) return showToast("Activate a VIP Copy Tier to execute copy signals.");
+      if (!isEverydaySignalsOpen()) return showToast("Signals are currently unavailable.");
+
+      const today = new Date().toISOString().slice(0, 10);
+      const todayCopiedIds = state.lastTaskResetDate === today ? state.ratedTodayIds : [];
+      if (todayCopiedIds.includes(signal.id)) return showToast("You already copied this signal today.");
+      if (todayCopiedIds.length >= CONFIG.maxDailyTasks) return showToast(`Daily limit of ${CONFIG.maxDailyTasks} copy signals reached.`);
+
+      state.selectedSignalId = signal.id;
+      state.selectedStars = 0;
+
+      setText("modalSignalTitle", signal.pair);
+      const dirBadge = document.getElementById("modalSignalDirectionBadge");
+      if (dirBadge) {
+        dirBadge.textContent = signal.dir;
+        dirBadge.className = signal.dir === "BUY"
+          ? "px-2.5 py-0.5 rounded-full text-[10px] font-black uppercase bg-green-100 text-[#15803d] border border-green-300"
+          : "px-2.5 py-0.5 rounded-full text-[10px] font-black uppercase bg-red-100 text-[#b91c1c] border border-red-300";
+      }
+
+      setText("modalSignalSessionInfo", `${signal.session} • ${signal.tf} • ${signal.tvSymbol}`);
+      setText("modalSignalEntry", signal.entry);
+      setText("modalSignalTp", signal.tp);
+      setText("modalSignalSl", signal.sl);
+
+      const reward = Number(state.activeVip.rewardPerSignal || ((state.activeVip.price * (CONFIG.globalDailyPercent / 100)) / CONFIG.maxDailyTasks));
+      setText("modalSignalReward", "+$" + reward.toFixed(2));
+      setText("modalExecutionCountText", `Daily Copy Trades: ${todayCopiedIds.length} / ${CONFIG.maxDailyTasks} Used`);
+
+      document.querySelectorAll("#ratingStarsGroup .star-btn").forEach(b => b.classList.remove("active"));
+      const btn = document.getElementById("claimSignalRewardBtn");
+      if (btn) {
+        btn.disabled = true;
+        btn.innerHTML = `<i class="fas fa-copy"></i> <span>Copy Trade — Tap 5 Stars First</span>`;
+      }
+
+      document.getElementById("signalModal").classList.add("active");
+      const intervalMap = { M5: "5", M15: "15", M30: "30", H1: "60", H4: "240" };
+      const tvInterval = intervalMap[signal.tf] || "15";
+      setTimeout(() => renderTradingViewWidget("modalTradingViewChartBox", signal.tvSymbol, tvInterval, signal.seed, signal.dir), 60);
+    }
+
+    function closeSignalModal() {
+      const box = document.getElementById("modalTradingViewChartBox");
+      if (box) box.innerHTML = "";
+      document.getElementById("signalModal").classList.remove("active");
+    }
+
+    function selectStar(n) {
+      state.selectedStars = n;
+      document.querySelectorAll("#ratingStarsGroup .star-btn").forEach(b => {
+        b.classList.toggle("active", Number(b.dataset.star) <= n);
+      });
+      const btn = document.getElementById("claimSignalRewardBtn");
+      if (btn) {
+        if (n === 5) {
+          btn.disabled = false;
+          btn.innerHTML = `<i class="fas fa-bolt"></i> <span>Copy Trade Now &amp; Claim Profit</span>`;
+        } else {
+          btn.disabled = true;
+          btn.innerHTML = `<i class="fas fa-copy"></i> <span>Copy Trade — Tap All 5 Stars (${n}/5)</span>`;
+        }
+      }
+    }
+
+    async function executeCopySignal() {
+      if (state.selectedStars !== 5) return showToast("Please tap all 5 stars to confirm copy trade execution.");
+      if (!state.selectedSignalId || !state.activeVip) return;
+      const signal = getSignals().find(s => s.id === state.selectedSignalId);
+      if (!signal) return;
+
+      const today = new Date().toISOString().slice(0, 10);
+      if (state.lastTaskResetDate !== today) {
+        state.ratedTodayIds = [];
+        state.lastTaskResetDate = today;
+      }
+      if (state.ratedTodayIds.includes(signal.id)) return showToast("Signal already copied today.");
+      if (state.ratedTodayIds.length >= CONFIG.maxDailyTasks) return showToast(`Maximum ${CONFIG.maxDailyTasks} daily copy trades reached.`);
+
+      const reward = Number(state.activeVip.rewardPerSignal || ((state.activeVip.price * (CONFIG.globalDailyPercent / 100)) / CONFIG.maxDailyTasks));
+      state.balance += reward;
+      state.totalEarned += reward;
+      state.ratedTodayIds.push(signal.id);
+      state.transactions.unshift({
+        label: `Copy Trade (${signal.dir}) — ${signal.pair}`,
+        amount: `+$${reward.toFixed(2)}`,
+        date: Date.now(),
+        status: "Completed"
+      });
+
+      persistUserProfile();
+      renderDashboard();
+      renderProfile();
+      renderSignals();
+      renderHistory();
+      closeSignalModal();
+      showToast(`✅ ${signal.pair} ${signal.dir} executed! +$${reward.toFixed(2)} profit credited.`);
+    }
+
+    // ===== ACTIVATION MODAL =====
+    function openActivationModal(prefillPlanId) {
+      renderActivationPlans();
+      state.selectedActivationPlanId = prefillPlanId || (VIP_LEVELS[0]?.id || null);
+      renderActivationPlans();
+      updateActivationAmount();
+      document.getElementById("manualActivationBlock").classList.remove("hidden");
+      document.getElementById("activationModal").classList.add("active");
+    }
+    function closeActivationModal() { document.getElementById("activationModal").classList.remove("active"); }
+
+    function renderActivationPlans() {
+      const box = document.getElementById("activationPlanList");
+      if (!box) return;
+      box.innerHTML = VIP_LEVELS.map(v => {
+        const selected = state.selectedActivationPlanId === v.id;
+        const perTrade = Number(v.rewardPerSignal || ((v.price * (CONFIG.globalDailyPercent / 100)) / CONFIG.maxDailyTasks)).toFixed(2);
+        return `
+          <button type="button" class="plan-pick ${selected ? "selected" : ""}" onclick="selectActivationPlan(${v.id})">
+            <div class="flex justify-between items-center">
+              <div>
+                <div class="text-xs font-black text-slate-900">${esc(v.name)}</div>
+                <div class="text-[10px] text-[#16a34a] font-bold">${CONFIG.globalDailyPercent}% Daily • +$${perTrade}/copy signal</div>
+              </div>
+              <div class="text-sm font-black text-[#dc2626]">$${v.price}</div>
+            </div>
+          </button>
+        `;
+      }).join("");
+    }
+
+    function selectActivationPlan(id) {
+      state.selectedActivationPlanId = id;
+      renderActivationPlans();
+      updateActivationAmount();
+    }
+
+    function updateActivationAmount() {
+      const plan = VIP_LEVELS.find(v => v.id === state.selectedActivationPlanId);
+      setText("activationAmountText", "$" + (plan ? plan.price : CONFIG.minActivation).toFixed(2));
+    }
+
+    async function confirmManualActivation() {
+      const plan = VIP_LEVELS.find(v => v.id === state.selectedActivationPlanId);
+      if (!plan) return showToast("Select a VIP Copy Tier first.");
+      const fileInput = document.getElementById("depositProofFile");
+      if (!fileInput || !fileInput.files[0]) return showToast("Please upload your payment receipt.");
+      const file = fileInput.files[0];
+      if (file.size > 3 * 1024 * 1024) return showToast("Proof file too large (max 3MB).");
+      showToast("Submitting activation request...");
+      try {
+        const proofUrl = await new Promise((resolve, reject) => {
+          const reader = new FileReader();
+          reader.onload = () => resolve(reader.result);
+          reader.onerror = reject;
+          reader.readAsDataURL(file);
+        });
+        const { collection, addDoc, serverTimestamp } = window.firebaseFirestoreModule;
+        await addDoc(collection(window.firebaseDb, "deposit_requests"), {
+          uid: state.firebaseUid,
+          name: state.user.name,
+          email: state.user.email,
+          amount: plan.price,
+          planId: plan.id,
+          planName: plan.name,
+          proofFileName: file.name,
+          proofImage: proofUrl,
+          status: "pending",
+          createdAt: serverTimestamp()
+        });
+        closeActivationModal();
+        showToast("✅ Submitted! Admin will approve your copy tier shortly.");
+      } catch (e) { showToast("Failed: " + (e.message || "unknown")); }
+    }
+
+    // ===== WITHDRAWAL MODAL =====
+    function openWithdrawModal() {
+      updateScheduleBanners();
+      const maxWithdraw = Math.max(0, state.balance - state.totalDeposited);
+      setText("maxWithdrawDisplay", maxWithdraw.toFixed(2));
+      const input = document.getElementById("withdrawAmountInput");
+      if (input) input.value = Math.min(10, maxWithdraw).toFixed(2);
+      updateWithdrawPreview();
+      document.getElementById("withdrawModal").classList.add("active");
+    }
+    function closeWithdrawModal() { document.getElementById("withdrawModal").classList.remove("active"); }
+
+    function updateWithdrawPreview() {
+      const input = document.getElementById("withdrawAmountInput");
+      const amount = parseFloat(input?.value || 0) || 0;
+      const fee = amount * (CONFIG.withdrawalFeePercent / 100);
+      const net = amount - fee;
+      setText("wdReqDisplay", "$" + amount.toFixed(2));
+      setText("wdFeeDisplay", "-$" + fee.toFixed(2));
+      setText("wdNetDisplay", "$" + net.toFixed(2));
+    }
+
+    async function confirmWithdraw() {
+      if (!state.activeVip) return showToast("Activate your account first.");
+      const amount = parseFloat(document.getElementById("withdrawAmountInput")?.value || 0);
+      const address = (document.getElementById("withdrawAddressInput")?.value || "").trim();
+      const maxWithdraw = Math.max(0, state.balance - state.totalDeposited);
+      if (amount < CONFIG.minWithdrawal) return showToast(`Minimum withdrawal is $${CONFIG.minWithdrawal}.`);
+      if (amount > maxWithdraw) return showToast("Amount exceeds withdrawable profit balance.");
+      if (!address || address.length < 10) return showToast("Enter a valid BEP20 address.");
+      const fee = amount * (CONFIG.withdrawalFeePercent / 100);
+      const net = amount - fee;
+      try {
+        const { collection, addDoc, serverTimestamp } = window.firebaseFirestoreModule;
+        await addDoc(collection(window.firebaseDb, "withdrawals"), {
+          uid: state.firebaseUid,
+          name: state.user.name,
+          email: state.user.email,
+          amount: amount,
+          fee: fee,
+          net: net,
+          address: address,
+          status: "pending",
+          createdAt: serverTimestamp()
+        });
+        state.balance -= amount;
+        state.transactions.unshift({
+          label: `Withdrawal Request — $${amount.toFixed(2)}`,
+          amount: `-$${amount.toFixed(2)}`,
+          date: Date.now(),
+          status: "Pending",
+          address: address
+        });
+        persistUserProfile();
+        renderDashboard();
+        renderHistory();
+        renderProfile();
+        closeWithdrawModal();
+        showToast("✅ Withdrawal submitted. Processing in 0–3 hours.");
+      } catch (e) { showToast("Failed: " + (e.message || "unknown")); }
+    }
+
+    function transferReferralToMain() {
+      if (state.referralBonus < CONFIG.minReferralTransfer) return showToast(`Minimum transfer is $${CONFIG.minReferralTransfer}.`);
+      const amt = state.referralBonus;
+      state.balance += amt;
+      state.referralBonus = 0;
+      state.transactions.unshift({
+        label: `Referral Transfer to Profit — $${amt.toFixed(2)}`,
+        amount: `+$${amt.toFixed(2)}`,
+        date: Date.now(),
+        status: "Completed"
+      });
+      persistUserProfile();
+      renderDashboard();
+      renderProfile();
+      renderHistory();
+      showToast(`Transferred $${amt.toFixed(2)} to Profit Wallet.`);
+    }
+
+    // ===== LIVE CHAT =====
+    function ensureChatInitialized() {
+      if (chatInitialized) return;
+      chatInitialized = true;
+      try {
+        const { collection, onSnapshot, orderBy, query, limit: qLimit } = window.firebaseFirestoreModule;
+        const q = query(collection(window.firebaseDb, "chat_messages"), orderBy("time", "asc"), qLimit(100));
+        _chatUnsub = onSnapshot(q, snap => {
+          chatMessages = [];
+          snap.forEach(d => chatMessages.push({ id: d.id, ...d.data() }));
+          renderChat();
+        });
+      } catch (e) { console.warn("Chat init failed", e); }
+    }
+
+    function renderChatGroupTabs() {
+      const strip = document.getElementById("chatGroupTabs");
+      if (!strip) return;
+      const mainActive = state.currentChatGroupId === "main";
+      let html = `<button type="button" class="chat-group-pill ${mainActive ? "active" : ""}" data-group="main" onclick="selectChatGroup('main')"><i class="fas fa-globe mr-1"></i> Main</button>`;
+      CHAT_GROUPS.forEach(g => {
+        const active = state.currentChatGroupId === g.id;
+        const cover = g.imageUrl ? `<img src="${g.imageUrl}" class="group-cover">` : "";
+        html += `<button type="button" class="chat-group-pill ${active ? "active" : ""}" data-group="${g.id}" onclick="selectChatGroup('${g.id}')">${cover}${esc(g.name)}</button>`;
+      });
+      strip.innerHTML = html;
+    }
+
+    function selectChatGroup(id) {
+      state.currentChatGroupId = id;
+      renderChatGroupTabs();
+      renderChat();
+      updateChatSendability();
+    }
+
+    function renderChat() {
+      const box = document.getElementById("chatFeedBox");
+      if (!box) return;
+      const filtered = state.currentChatGroupId === "main"
+        ? chatMessages
+        : chatMessages.filter(m => m.groupId === state.currentChatGroupId);
+      if (!filtered.length) {
+        box.innerHTML = `<div class="text-center text-slate-500 text-[11px] py-8">No messages yet. Share your copy-trading progress! 📈</div>`;
+        return;
+      }
+      box.innerHTML = filtered.map(m => {
+        const isMine = m.uid === state.firebaseUid;
+        const safeText = linkify(m.text || "");
+        return `
+          <div class="chat-msg ${isMine ? "mine" : ""}">
+            <div class="text-[9px] font-black text-[#16a34a] mb-0.5">${esc(m.sender || "Trader")}</div>
+            <div class="select-all">${safeText}</div>
+            ${m.image ? `<img src="${m.image}" alt="trade chart" />` : ""}
+          </div>
+        `;
+      }).join("");
+      box.scrollTop = box.scrollHeight;
+    }
+
+    function updateChatSendability() {
+      const isClosed = CONFIG.chatOpen === false;
+      document.getElementById("chatClosedBanner")?.classList.toggle("hidden", !isClosed);
+      let groupLocked = false;
+      if (state.currentChatGroupId !== "main") {
+        const group = CHAT_GROUPS.find(g => g.id === state.currentChatGroupId);
+        groupLocked = !!(group && group.isActive === false);
+        document.getElementById("chatGroupLockBanner")?.classList.toggle("hidden", !groupLocked);
+      } else {
+        document.getElementById("chatGroupLockBanner")?.classList.add("hidden");
+      }
+      const blocked = !!state.isChatBlocked;
+      const input = document.getElementById("chatTextInput");
+      const sendBtn = document.getElementById("chatSendBtn");
+      if (input) input.disabled = isClosed || blocked || groupLocked;
+      if (sendBtn) sendBtn.disabled = isClosed || blocked || groupLocked;
+    }
+
+    async function sendChatMessage(e) {
+      e.preventDefault();
+      if (CONFIG.chatOpen === false) return showToast("Chat is closed.");
+      if (state.isChatBlocked) return showToast("You are blocked from chat.");
+      const input = document.getElementById("chatTextInput");
+      const text = (input?.value || "").trim();
+      if (!text) return;
+      try {
+        const { collection, addDoc, serverTimestamp } = window.firebaseFirestoreModule;
+        await addDoc(collection(window.firebaseDb, "chat_messages"), {
+          uid: state.firebaseUid,
+          sender: state.user.name,
+          text: text,
+          groupId: state.currentChatGroupId === "main" ? null : state.currentChatGroupId,
+          time: serverTimestamp(),
+          type: "text"
+        });
+        input.value = "";
+      } catch (e) { showToast("Could not send: " + (e.message || "unknown")); }
+    }
+
+    async function handleChatImageUpload(e) {
+      const file = e.target?.files?.[0];
+      if (!file) return;
+      if (state.isChatBlocked) return showToast("You are blocked from chat.");
+      if (CONFIG.chatOpen === false) return showToast("Chat is closed.");
+      if (file.size > 500 * 1024) return showToast("Image too large (max 500KB).");
+      try {
+        const reader = new FileReader();
+        reader.onload = async () => {
+          const dataUrl = reader.result;
+          const { collection, addDoc, serverTimestamp } = window.firebaseFirestoreModule;
+          await addDoc(collection(window.firebaseDb, "chat_messages"), {
+            uid: state.firebaseUid,
+            sender: state.user.name,
+            text: "",
+            image: dataUrl,
+            groupId: state.currentChatGroupId === "main" ? null : state.currentChatGroupId,
+            time: serverTimestamp(),
+            type: "image"
+          });
+        };
+        reader.readAsDataURL(file);
+      } catch (err) { showToast("Upload failed."); }
+      e.target.value = "";
+    }
+
+    // ===== SUPPORT =====
+    async function submitSupportTicket(e) {
+      e.preventDefault();
+      const category = document.getElementById("ticketCategory")?.value;
+      const subject = (document.getElementById("ticketSubject")?.value || "").trim();
+      const message = (document.getElementById("ticketMessage")?.value || "").trim();
+      if (!subject || !message) return showToast("Fill in subject and message.");
+      try {
+        const { collection, addDoc, serverTimestamp } = window.firebaseFirestoreModule;
+        await addDoc(collection(window.firebaseDb, "support_tickets"), {
+          userId: state.firebaseUid,
+          userEmail: state.user.email,
+          category,
+          subject,
+          message,
+          status: "Open",
+          createdAt: serverTimestamp()
+        });
+        document.getElementById("ticketSubject").value = "";
+        document.getElementById("ticketMessage").value = "";
+        showToast("✅ Ticket submitted to Admin.");
+        loadMyTickets();
+      } catch (e) { showToast("Failed: " + (e.message || "unknown")); }
+    }
+
+    async function loadMyTickets() {
+      const box = document.getElementById("myTicketsList");
+      if (!box || !state.firebaseUid) return;
+      try {
+        const { collection, query, where, getDocs } = window.firebaseFirestoreModule;
+        const q = query(collection(window.firebaseDb, "support_tickets"), where("userId", "==", state.firebaseUid));
+        const snap = await getDocs(q);
+        const list = [];
+        snap.forEach(d => list.push({ id: d.id, ...d.data() }));
+        if (!list.length) {
+          box.innerHTML = `<div class="text-slate-500 text-[11px]">No tickets submitted yet.</div>`;
+          return;
+        }
+        box.innerHTML = list.sort((a, b) => (b.createdAt?.toMillis?.() || 0) - (a.createdAt?.toMillis?.() || 0)).map(t => `
+          <div class="p-2.5 rounded-lg bg-slate-50 border border-slate-200 space-y-1">
+            <div class="flex justify-between items-center">
+              <span class="text-[10px] font-black uppercase text-[#16a34a]">${esc(t.category || "Support")}</span>
+              <span class="text-[9px] font-bold px-2 py-0.5 rounded-full ${t.status === "Resolved" ? "bg-green-100 text-[#15803d]" : "bg-red-100 text-[#dc2626]"}">${esc(t.status || "Open")}</span>
+            </div>
+            <div class="text-xs font-bold text-slate-900">${esc(t.subject)}</div>
+            <div class="text-[10px] text-slate-600">${esc((t.message || "").substring(0, 100))}</div>
+            ${t.adminReply ? `<div class="text-[10px] p-1.5 rounded bg-green-50 border border-green-200 mt-1"><b class="text-[#15803d]">Admin:</b> ${esc(t.adminReply)}</div>` : ""}
+          </div>
+        `).join("");
+      } catch (e) { console.warn("Load tickets failed", e); }
+    }
+
+    // ===== LIVE ACTIVITY STREAM (1,000+ AMERICAN & AFRICAN TRADERS • 1-BY-1 POP-UP) =====
+    const AMERICAN_FIRST_NAMES = [
+      "James","Michael","Robert","John","David","William","Richard","Joseph","Thomas","Christopher",
+      "Charles","Daniel","Matthew","Anthony","Mark","Donald","Steven","Andrew","Paul","Joshua",
+      "Kenneth","Kevin","Brian","George","Timothy","Ronald","Jason","Edward","Jeffrey","Ryan",
+      "Jacob","Gary","Nicholas","Eric","Jonathan","Stephen","Larry","Justin","Scott","Brandon",
+      "Benjamin","Samuel","Gregory","Alexander","Patrick","Frank","Raymond","Jack","Dennis","Jerry",
+      "Tyler","Aaron","Jose","Adam","Nathan","Henry","Zachary","Douglas","Peter","Kyle",
+      "Noah","Ethan","Jeremy","Walter","Christian","Keith","Roger","Terry","Austin","Sean",
+      "Gerald","Carl","Harold","Dylan","Arthur","Lawrence","Jordan","Jesse","Bryan","Billy",
+      "Bruce","Gabriel","Joe","Logan","Alan","Juan","Albert","Willie","Elijah","Wayne",
+      "Randy","Vincent","Mason","Roy","Ralph","Bobby","Russell","Bradley","Philip","Eugene",
+      "Mary","Patricia","Jennifer","Linda","Elizabeth","Barbara","Susan","Jessica","Sarah","Karen",
+      "Lisa","Nancy","Betty","Sandra","Margaret","Ashley","Kimberly","Emily","Donna","Michelle",
+      "Carol","Amanda","Melissa","Deborah","Stephanie","Dorothy","Rebecca","Sharon","Laura","Cynthia",
+      "Amy","Kathleen","Angela","Shirley","Brenda","Emma","Anna","Pamela","Nicole","Samantha",
+      "Katherine","Christine","Helen","Debra","Rachel","Carolyn","Janet","Maria","Catherine","Heather",
+      "Diane","Olivia","Julie","Joyce","Victoria","Ruth","Virginia","Lauren","Kelly","Christina",
+      "Joan","Evelyn","Judith","Andrea","Hannah","Megan","Cheryl","Jacqueline","Martha","Madison",
+      "Teresa","Gloria","Sara","Janice","Ann","Kathryn","Abigail","Sophia","Frances","Jean",
+      "Alice","Judy","Isabella","Julia","Grace","Amber","Denise","Danielle","Marilyn","Beverly",
+      "Charlotte","Natalie","Brittany","Diana","Kayla","Alexis","Lori","Marie","Brianna","Chloe"
+    ];
+
+    const AFRICAN_FIRST_NAMES = [
+      "Tinashe","Chiedza","Kudzai","Thabo","Lerato","Amara","Chinedu","Zanele","Tatenda","Nyasha",
+      "Farai","Ruvimbo","Bongani","Naledi","Kwame","Amina","Sipho","Nomsa","Tendai","Rutendo",
+      "Mandla","Precious","Simba","Tariro","Kofi","Ama","Adebayo","Ngozi","Emeka","Chioma",
+      "Oluwaseun","Funke","Tunde","Yemi","Sibusiso","Thandiwe","Mpho","Kagiso","Tshepo","Boitumelo",
+      "Jabari","Zuri","Kamau","Wanjiku","Otieno","Akinyi","Njoroge","Njeri","Baraka","Neema",
+      "Juma","Fatuma","Hassan","Zainab","Ibrahim","Halima","Musa","Mariam","Idris","Aisha",
+      "Sadio","Aissatou","Mamadou","Fatou","Ousmane","Mariama","Cheikh","Aminata","Sekou","Kadiatou",
+      "Tapiwa","Munashe","Anesu","Tanaka","Rumbidzai","Vimbai","Takudzwa","Panashe","Tafadzwa","Gamuchirai",
+      "Lindiwe","Ayanda","Nkosinathi","Nomvula","Andile","Zinhle","Lungelo","Khanyi","Dumisani","Sithembiso",
+      "Chukwuma","Uchenna","Ifeanyi","Adaeze","Obinna","Nneka","Kelechi","Chiamaka","Ebuka","Somto"
+    ];
+
+    const AMERICAN_CITIES = [
+      "New York, NY","Houston, TX","Miami, FL","Chicago, IL","Los Angeles, CA","Atlanta, GA",
+      "Dallas, TX","Phoenix, AZ","Philadelphia, PA","San Antonio, TX","San Diego, CA","Austin, TX",
+      "Charlotte, NC","Denver, CO","Seattle, WA","Boston, MA","Nashville, TN","Las Vegas, NV",
+      "Orlando, FL","Tampa, FL","Detroit, MI","Minneapolis, MN","Columbus, OH","Indianapolis, IN"
+    ];
+
+    const AFRICAN_CITIES = [
+      "Harare, ZW","Johannesburg, ZA","Lagos, NG","Nairobi, KE","Accra, GH","Gaborone, BW",
+      "Lusaka, ZM","Cape Town, ZA","Abuja, NG","Bulawayo, ZW","Pretoria, ZA","Durban, ZA",
+      "Mombasa, KE","Kumasi, GH","Kampala, UG","Dar es Salaam, TZ","Kigali, RW","Windhoek, NA"
+    ];
+
+    const LAST_INITIALS = "ABCDEFGHIJKLMNOPQRSTUVWXYZ".split("");
+
+    // Build deterministic pool of 1,000+ distinct American (65%) & African (35%) trader profiles
+    const LIVE_TRADER_POOL = (() => {
+      const pool = [];
+      for (let i = 0; i < 1050; i++) {
+        const isAmerican = (i % 20) < 13; // ~65% American, ~35% African
+        const firstList = isAmerican ? AMERICAN_FIRST_NAMES : AFRICAN_FIRST_NAMES;
+        const cityList = isAmerican ? AMERICAN_CITIES : AFRICAN_CITIES;
+        const first = firstList[(i * 7 + Math.floor(i / firstList.length)) % firstList.length];
+        const lastInit = LAST_INITIALS[(i * 11 + 3) % LAST_INITIALS.length];
+        const city = cityList[(i * 5 + 2) % cityList.length];
+        const tag = isAmerican ? "USA" : "AFR";
+        pool.push({
+          fullName: `${first} ${lastInit}.`,
+          city,
+          tag
+        });
+      }
+      return pool;
+    })();
+
+    const LIVE_FEED_ACTIONS = [
+      { type: "activation", label: "activated VIP 2 Builder copy tier", amount: 50, color: "#16a34a" },
+      { type: "withdrawal", label: "withdrew daily copy profits (BEP20)", amount: 42, color: "#dc2626" },
+      { type: "vip", label: "copied Gold Spot XAU/USD (+19%)", amount: 95, color: "#16a34a" },
+      { type: "activation", label: "activated VIP 3 Pro copy tier", amount: 100, color: "#16a34a" },
+      { type: "withdrawal", label: "withdrew USDT profit payout", amount: 120, color: "#dc2626" },
+      { type: "vip", label: "copied Bitcoin BTC/USD signal", amount: 57, color: "#16a34a" },
+      { type: "activation", label: "activated VIP 4 Gold copy tier", amount: 300, color: "#16a34a" },
+      { type: "withdrawal", label: "completed instant BEP20 withdrawal", amount: 215, color: "#dc2626" },
+      { type: "vip", label: "copied EUR/USD institutional signal", amount: 19, color: "#16a34a" },
+      { type: "activation", label: "upgraded to VIP 5 Diamond tier", amount: 1000, color: "#16a34a" },
+      { type: "withdrawal", label: "withdrew earned trading yield", amount: 85, color: "#dc2626" },
+      { type: "vip", label: "executed 3/3 daily copy signals", amount: 190, color: "#16a34a" },
+      { type: "activation", label: "activated VIP 1 Starter copy tier", amount: 25, color: "#16a34a" },
+      { type: "withdrawal", label: "received BEP20 profit withdrawal", amount: 310, color: "#dc2626" }
+    ];
+
+    let _livePoolCursor = Math.floor(Math.random() * LIVE_TRADER_POOL.length);
+    let currentLiveActivityItem = null;
+
+    function generateLiveActivity() {
+      _livePoolCursor = (_livePoolCursor + 1 + Math.floor(Math.random() * 7)) % LIVE_TRADER_POOL.length;
+      const trader = LIVE_TRADER_POOL[_livePoolCursor];
+      const action = LIVE_FEED_ACTIONS[Math.floor(Math.random() * LIVE_FEED_ACTIONS.length)];
+      return {
+        name: trader.fullName,
+        city: trader.city,
+        tag: trader.tag,
+        action,
+        amount: action.amount,
+        time: Date.now()
+      };
+    }
+
+    function seedLiveActivityStream() {
+      currentLiveActivityItem = generateLiveActivity();
+      renderLiveActivityStream();
+    }
+
+    function renderLiveActivityStream() {
+      const box = document.getElementById("liveActivityStream");
+      if (!box || !currentLiveActivityItem) return;
+      const item = currentLiveActivityItem;
+      const icon = item.action.type === "activation" ? "fa-bolt" : item.action.type === "withdrawal" ? "fa-arrow-up" : "fa-chart-line";
+      const badgeText = item.action.type === "activation" ? "ACTIVATED" : item.action.type === "withdrawal" ? "WITHDRAWAL" : "COPY PROFIT";
+      box.innerHTML = `
+        <div key="${item.time}" class="ticker-popup-item p-2.5 rounded-xl bg-slate-50 border border-slate-200/80 flex items-center justify-between gap-2">
+          <div class="flex items-center gap-2.5 min-w-0">
+            <div class="w-8 h-8 rounded-full flex items-center justify-center flex-shrink-0" style="background:${item.action.color}18;color:${item.action.color}">
+              <i class="fas ${icon} text-xs"></i>
+            </div>
+            <div class="min-w-0">
+              <div class="flex items-center gap-1.5">
+                <span class="text-xs font-extrabold text-slate-900 truncate">${esc(item.name)}</span>
+                <span class="text-[9px] font-bold px-1.5 py-0.2 rounded bg-white border border-slate-200 text-slate-600">${esc(item.city)}</span>
+              </div>
+              <div class="text-[10px] text-slate-600 truncate mt-0.5">${esc(item.action.label)}</div>
+            </div>
+          </div>
+          <div class="text-right flex-shrink-0">
+            <div class="text-xs font-black" style="color:${item.action.color}">$${item.amount.toLocaleString()}</div>
+            <div class="text-[8px] font-extrabold uppercase tracking-wider text-slate-400">${badgeText}</div>
+          </div>
+        </div>
+      `;
+    }
+
+    let _liveTicksRunning = false;
+    function scheduleLiveFeedTicks() {
+      if (_liveTicksRunning) return;
+      _liveTicksRunning = true;
+      setInterval(() => {
+        if (!state.isLoggedIn) return;
+        currentLiveActivityItem = generateLiveActivity();
+        renderLiveActivityStream();
+        const liveEl = document.getElementById("liveUserCount");
+        if (liveEl) {
+          const base = 9284;
+          liveEl.textContent = (base + Math.floor(Math.random() * 140)).toLocaleString();
+        }
+      }, 3600);
+    }
+  </script>
+</body>
+</html>
